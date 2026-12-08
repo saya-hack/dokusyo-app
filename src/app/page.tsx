@@ -34,19 +34,10 @@ function BookCard({ book }: { book: Book }) {
 export default function Home() {
   return (
     <div className="space-y-12">
-      <section className="glass-panel relative overflow-hidden px-8 py-10">
-        <span
-          aria-hidden
-          className="absolute -top-24 -right-16 size-72 rounded-full bg-gradient-to-br from-sky-200/70 to-violet-200/60 blur-3xl"
-        />
-        <p className="eyebrow relative">Reading Notes</p>
-        <h1 className="relative mt-3 text-2xl leading-snug font-bold tracking-wide sm:text-3xl">
-          本から学べることと、
-          <br className="sm:hidden" />
-          その活かし方を記録する
-        </h1>
-        <p className="relative mt-4 max-w-2xl text-sm leading-7 text-slate-600">
-          本から学べることをAIが書評などをもとにまとめ、読んだあとの感想から、自分への応用を考える読書記録です。
+      <section className="pt-2">
+        <h1 className="text-xl leading-snug font-bold tracking-wide sm:text-2xl">本から学べることの記録</h1>
+        <p className="mt-2 text-sm leading-7 text-slate-600">
+          書評をもとに学べることをAIがまとめ、感想から自分への活かし方を考えます。
         </p>
       </section>
       <Suspense fallback={<p className="text-sm text-muted">読み込み中…</p>}>
