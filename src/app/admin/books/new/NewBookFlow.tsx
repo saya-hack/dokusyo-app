@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { createBookAction, findCandidatesAction, type CandidateWithCover } from "@/app/actions";
+import { createBookAction, findCandidatesAction, searchBooksAction } from "@/app/actions";
+import type { BookCandidate } from "@/lib/google-books";
 import { BookCover } from "@/components/ui";
 
 function StepBadge({ n }: { n: number }) {
@@ -33,18 +34,37 @@ function StatusSelect() {
 export function NewBookFlow() {
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
-  const [candidates, setCandidates] = useState<CandidateWithCover[] | null>(null);
+  const [candidates, setCandidates] = useState<BookCandidate[] | null>(null);
+  // 候補をどちらで探したか。Google Books で見つからなければ AI で詳しく探せる
+  const [source, setSource] = useState<"books" | "ai" | null>(null);
   const [error, setError] = useState("");
   const [searching, startSearch] = useTransition();
+  const [searchingAi, startAiSearch] = useTransition();
   const [manual, setManual] = useState(false);
 
   function search() {
     setError("");
     setCandidates(null);
+    setSource(null);
     startSearch(async () => {
-      const result = await findCandidatesAction(title, author);
+      const result = await searchBooksAction(title, author);
+      setSource("books");
       if (result.ok) setCandidates(result.data);
-      else setError(result.error);
+      else {
+        setCandidates([]);
+        setError(result.error);
+      }
+    });
+  }
+
+  function searchWithAi() {
+    setError("");
+    startAiSearch(async () => {
+      const result = await findCandidatesAction(title, author);
+      if (result.ok) {
+        setCandidates(result.data);
+        setSource("ai");
+      } else setError(result.error);
     });
   }
 
@@ -68,24 +88,22 @@ export function NewBookFlow() {
           <button
             type="button"
             onClick={search}
-            disabled={searching || !title.trim()}
+            disabled={searching || searchingAi || !title.trim()}
             className="btn-primary"
           >
-            {searching ? "検索中…" : "✦ AIで探す"}
+            {searching ? "検索中…" : "探す"}
           </button>
         </div>
-        {searching && (
-          <p className="text-sm text-muted">Web検索で本を探しています。数十秒かかることがあります。</p>
-        )}
         {error && <p className="text-sm text-rose-600">{error}</p>}
       </section>
 
       {candidates && (
         <section className="glass-panel space-y-4">
           <h2 className="flex items-center gap-2.5 text-base font-bold"><StepBadge n={2} />登録する本を選ぶ</h2>
-          {candidates.length === 0 && (
-            <p className="text-sm text-muted">見つかりませんでした。下の手入力で登録できます。</p>
-          )}
+          <p className="text-xs text-muted">
+            {source === "ai" ? "AIがWeb検索で探した候補です。" : "Google Books で見つかった候補です。"}
+          </p>
+          {candidates.length === 0 && <p className="text-sm text-muted">見つかりませんでした。</p>}
           {candidates.map((c, i) => (
             <form
               key={i}
@@ -115,6 +133,22 @@ export function NewBookFlow() {
               </div>
             </form>
           ))}
+          {source === "books" && (
+            <div className="flex flex-wrap items-center gap-3 border-t border-white/70 pt-4">
+              <p className="text-sm text-muted">目的の本が無いときは</p>
+              <button
+                type="button"
+                onClick={searchWithAi}
+                disabled={searchingAi}
+                className="btn-secondary px-4 py-2"
+              >
+                {searchingAi ? "AIが探しています…" : "✦ AIで詳しく探す"}
+              </button>
+              <p className="text-xs text-muted">
+                {searchingAi ? "Web検索で探しています。数十秒かかることがあります。" : "数十秒かかり、AIの利用を1回使います。"}
+              </p>
+            </div>
+          )}
         </section>
       )}
 

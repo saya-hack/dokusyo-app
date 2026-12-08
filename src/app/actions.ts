@@ -8,10 +8,9 @@ import {
   recommendBooks,
   suggestApplication,
   summarizeLearnings,
-  type Candidate,
 } from "@/lib/ai";
 import { assertAdmin, logout, verifyPasswordAndLogin } from "@/lib/auth";
-import { findCover, isGoogleBooksUrl, normalizeIsbn, type Cover } from "@/lib/covers";
+import { findCover, isGoogleBooksUrl, normalizeIsbn, searchBooks, type BookCandidate } from "@/lib/google-books";
 import {
   consumeUsage,
   deleteBook,
@@ -85,12 +84,27 @@ export async function logoutAction(): Promise<void> {
 
 // ---- 本の追加 ----
 
-export type CandidateWithCover = Candidate & { cover: Cover | null };
+/** まず Google Books で探す。速く、AI の利用回数も料金も使わない */
+export async function searchBooksAction(
+  title: string,
+  author: string,
+): Promise<ActionResult<BookCandidate[]>> {
+  await assertAdmin();
+  const t = title.trim().slice(0, 200);
+  if (!t) return { ok: false, error: "タイトルを入れてください。" };
+  try {
+    return { ok: true, data: await searchBooks(t, author.trim().slice(0, 100)) };
+  } catch (error) {
+    console.warn("[search] Google Books での検索に失敗しました", error);
+    return { ok: false, error: "Google Books で探せませんでした。「AIで詳しく探す」を試してください。" };
+  }
+}
 
+/** Google Books で見つからないときに、AI の Web 検索で詳しく探す */
 export async function findCandidatesAction(
   title: string,
   author: string,
-): Promise<ActionResult<CandidateWithCover[]>> {
+): Promise<ActionResult<BookCandidate[]>> {
   const t = title.trim().slice(0, 200);
   if (!t) return { ok: false, error: "タイトルを入れてください。" };
   return runAi("candidates", async () => {

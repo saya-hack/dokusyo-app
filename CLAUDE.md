@@ -19,7 +19,7 @@
   - `SESSION_SECRET`：ログイン情報の署名用
   - `ANTHROPIC_API_KEY`、`ANTHROPIC_MODEL`（試験中は Haiku）
   - `AI_DAILY_LIMIT`：1日のAI呼び出しの上限（既定20）
-  - `GOOGLE_BOOKS_API_KEY`：表紙画像の取得用
+  - `GOOGLE_BOOKS_API_KEY`：本の候補探しと表紙画像の取得用
   - `DATABASE_URL`：Neon の接続先。無ければ `./.data/pglite` のローカルDBを使う
 - 本番（Vercel）用の値は別に作ってある。手元の値を本番に流用しない。
 
@@ -34,10 +34,12 @@
 - AIを呼べるのは管理者だけ。Server Action は必ず `assertAdmin()` を通し、AI呼び出しは `runAi` で1日の上限を数える。閲覧者の操作でAIが動くことはない。
 - AI処理は2段階：Web検索で調査メモを作り（research）、メモだけを根拠にJSONへまとめる（structure）。出典は実際の検索結果に出たURLだけを残し、出典を確かめられないリコメンドは捨てる。
 - 公開画面に出るリコメンドの理由には、プロフィールの私的な内容を書かせない。
+- 本の候補はまず Google Books で探す（`src/lib/google-books.ts`）。タイトルが合わない本を外し、紙と電子の重複は1件にまとめる。見つからないときだけ AI の Web 検索で探す。
 - 表紙は Google Books API から取得し、画像は直接参照する。Google Books へのリンク表示が必要。
 - 実行場所は `vercel.json` でシンガポール（`sin1`）に固定している。Neon と同じ場所にするため。
 
 ## 現在の状況（2026-12-08）
 - 画面と処理は一通り完成。Haiku で4つのAI機能を確認済み。
+- Neon（シンガポール）と Vercel（https://dokusyo-app.vercel.app）で公開済み。ローカルと本番は同じデータベースを使う。
 - GitHub はプライベートリポジトリ。公開への切り替えは未着手。
-- 残り：Google Books の表紙の実地テスト、本番モデルの決定、Neon の用意、Vercel への公開。
+- 残り：本番モデルの決定。

@@ -22,7 +22,7 @@ async function NewBook() {
       <PageHeader
         eyebrow="New Book"
         title="本を追加"
-        description="タイトルを入れると、AIがWeb検索で本を探します。同じ名前の別の本と取り違えないよう、候補から選んで登録します。"
+        description="タイトルを入れると、Google Books で本を探します。見つからないときは、AIにWeb検索で詳しく探させられます。同じ名前の別の本と取り違えないよう、候補から選んで登録します。"
       >
         <UsageNote />
       </PageHeader>
