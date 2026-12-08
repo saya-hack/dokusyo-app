@@ -67,8 +67,11 @@ export async function loginAction(
   _prev: { error: string } | null,
   formData: FormData,
 ): Promise<{ error: string } | null> {
-  const ok = await verifyPasswordAndLogin(text(formData, "password", 200));
-  if (!ok) {
+  const result = await verifyPasswordAndLogin(text(formData, "password", 200));
+  if (result === "locked") {
+    return { error: "ログインの失敗が続いたため、しばらくログインできません。15分ほどたってから試してください。" };
+  }
+  if (result === "wrong") {
     await new Promise((resolve) => setTimeout(resolve, 1000)); // 総当たりを遅らせる
     return { error: "パスワードが違います。" };
   }

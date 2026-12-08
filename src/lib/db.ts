@@ -29,6 +29,12 @@ const SCHEMA = [
   `ALTER TABLE books ADD COLUMN IF NOT EXISTS isbn TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE books ADD COLUMN IF NOT EXISTS cover_url TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE books ADD COLUMN IF NOT EXISTS cover_link TEXT NOT NULL DEFAULT ''`,
+  `CREATE TABLE IF NOT EXISTS login_attempts (
+    id SERIAL PRIMARY KEY,
+    client TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS login_attempts_created_at ON login_attempts (created_at)`,
   `CREATE TABLE IF NOT EXISTS profile (
     id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
     content TEXT NOT NULL DEFAULT '',
