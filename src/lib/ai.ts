@@ -249,13 +249,21 @@ export async function summarizeLearnings(book: {
   }
 }
 
+// ---- 公開ページに載る文章の共通ルール（自分への応用・リコメンドの理由） ----
+
+// 「自分について」には私的な事情も書けるため、公開される文章へ持ち出す範囲をここで絞る
+const PUBLIC_TEXT_RULE = `- この文章は公開ページに載る。「自分について」の内容は一般的な言い方にとどめ、
+  個人を特定できる情報や、健康・家族などの私的な事情は書かない`;
+
 // ---- 自分への応用 ----
 
 const ApplicationSchema = z.object({
   points: z
     .array(z.string())
-    .describe("応用の仕方を3〜5項目。どんな場面で、何をするかが分かるように1〜2文で"),
+    .describe("応用の仕方をちょうど3項目。どんな場面で、何をするかが分かるように1〜2文で"),
 });
+
+const APPLICATION_COUNT = 3;
 
 export async function suggestApplication(input: {
   title: string;
@@ -269,7 +277,12 @@ export async function suggestApplication(input: {
       `読書で得た知識を、読んだ本人が自分の生活や仕事にどう応用できるかを提案してください。
 - 本人の感想に書かれた関心や気づきを優先する
 - 「自分について」の内容に合わせ、本人の状況で実際にできることにする
-- 一般論で終わらせず、すぐに試せる具体的な行動を含める`,
+- 長期目線で、この先何年も仕事や生活の中で繰り返し使える考え方・習慣にする。
+  今週だけ・今の作業だけで終わる一回きりの行動にはしない
+- 転職活動（応募・面接・選考など）のような、期間の限られた目的には結びつけない
+- 一般論で終わらせず、どんな場面で何をするかを具体的に書く
+- ちょうど${APPLICATION_COUNT}項目にし、似た内容を重ねない
+${PUBLIC_TEXT_RULE}`,
       `本：${input.title}
 
 この本で学べること：
@@ -281,7 +294,11 @@ ${input.impression || "（未記入）"}
 自分について：
 ${input.profile || "（未登録）"}`,
     );
-    return result.points.map((p) => `- ${p}`).join("\n");
+    // 項目数は指示で決めているが、多く返ってきた場合も3項目に収める
+    return result.points
+      .slice(0, APPLICATION_COUNT)
+      .map((p) => `- ${p}`)
+      .join("\n");
   } catch (error) {
     throw toAiError(error);
   }
@@ -332,8 +349,7 @@ ${bookList}`,
       RecommendSchema,
       `調査メモだけを材料に、勧める本を3冊整理してください。
 - メモで実在と内容を確かめられた本だけを選ぶ
-- 理由は公開ページに載る。「自分について」の内容は一般的な言い方にとどめ、
-  個人を特定できる情報や、健康・家族などの私的な事情は書かない
+${PUBLIC_TEXT_RULE.replace("この文章", "理由")}
 - 理由には本の内容と、この人に合う点だけを書く。出典・調べ方・確認の程度
   （「複数の出典で確認できる」「〜とされている」など）には触れない。
   画面では出典を別に表示し、Web検索で確かめた旨も見出しの説明に書いてあるため
