@@ -1,0 +1,40 @@
+# 読書アプリ 作業ルール
+
+@AGENTS.md
+
+本のタイトルからWeb上の書評を集めて「この本で学べること」を出典付きでまとめ、感想から応用を提案し、プロフィールに合わせて理由付きでリコメンドするアプリ。仕様は `docs/仕様書.md` にある。
+
+## 進め方
+- やり取り・生成物は日本語。簡潔・丁寧に書く。
+- 依頼の範囲を超える変更や、仕様・設計に関わる判断は、作業の前に確認する。
+- 仕様を変えたときは `docs/仕様書.md` も合わせて直す。
+- コミットは区切りのよいところで行う。push、リポジトリの公開範囲の変更、Vercel・Neon など外部サービスの操作は、その都度確認してから行う。
+- 作業の前に `git pull` で最新の状態を取り込む（複数のPCで作業しているため）。
+
+## 秘密情報と公開
+- このリポジトリは公開する前提で扱う。個人名・メールアドレス・PCのユーザー名などをコードやコミットに書かない。
+- APIキーやパスワードは `.env.local` にだけ置く（gitの対象外）。チャットに貼ってもらわない。値を表示するコマンドも実行しない。
+- `.env.local` で使う変数：
+  - `ADMIN_PASSWORD`：管理者ログインのパスワード
+  - `SESSION_SECRET`：ログイン情報の署名用
+  - `ANTHROPIC_API_KEY`、`ANTHROPIC_MODEL`（試験中は Haiku）
+  - `AI_DAILY_LIMIT`：1日のAI呼び出しの上限（既定20）
+  - `GOOGLE_BOOKS_API_KEY`：表紙画像の取得用
+  - `DATABASE_URL`：Neon の接続先。無ければ `./.data/pglite` のローカルDBを使う
+
+## 確認方法
+- 開発用サーバー：`npm run dev -- -p 3100`
+- 変更後は `npx tsc --noEmit`、`npm run lint`、`npm run build` を通し、画面でも動作を確かめる。
+
+## 実装の要点
+- Next.js 16（`cacheComponents` 有効）。DB・cookie を読む処理は `<Suspense>` の内側に置く。`Date.now()` などは `await connection()` の後で使う。
+- テーブル定義は `src/lib/db.ts` の `SCHEMA` にある。列の追加は `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` で行う。
+- AIを呼べるのは管理者だけ。Server Action は必ず `assertAdmin()` を通し、AI呼び出しは `runAi` で1日の上限を数える。閲覧者の操作でAIが動くことはない。
+- AI処理は2段階：Web検索で調査メモを作り（research）、メモだけを根拠にJSONへまとめる（structure）。出典は実際の検索結果に出たURLだけを残し、出典を確かめられないリコメンドは捨てる。
+- 公開画面に出るリコメンドの理由には、プロフィールの私的な内容を書かせない。
+- 表紙は Google Books API から取得し、画像は直接参照する。Google Books へのリンク表示が必要。
+
+## 現在の状況（2026-12-08）
+- 画面と処理は一通り完成。Haiku で4つのAI機能を確認済み。
+- GitHub はプライベートリポジトリ。公開への切り替えは未着手。
+- 残り：Google Books の表紙の実地テスト、本番モデルの決定、Neon の用意、Vercel への公開。
