@@ -5,6 +5,7 @@ import { SourceList, TextBlock } from "@/components/TextBlock";
 import { BookCover, StatusChip } from "@/components/ui";
 import { isAdmin } from "@/lib/auth";
 import { getBook } from "@/lib/books";
+import { withTax } from "@/lib/openbd";
 
 async function EditLink({ id }: { id: number }) {
   if (!(await isAdmin())) return null;
@@ -81,6 +82,11 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
           <p className="mt-2 text-sm text-muted">
             {[book.author, book.publisher].filter(Boolean).join(" / ")}
           </p>
+          {book.price && (
+            <p className="mt-1 text-sm text-muted">
+              定価 {withTax(book.price).toLocaleString("ja-JP")}円（税込）
+            </p>
+          )}
         </div>
         <div className="relative">
           <Suspense fallback={null}>

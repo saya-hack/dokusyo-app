@@ -25,6 +25,8 @@ export type Book = {
   isbn: string;
   cover_url: string;
   cover_link: string;
+  /** 紙の本の定価（税抜、円）。分からなければ null */
+  price: number | null;
   status: Status;
   learnings: string;
   sources: Source[];
@@ -45,7 +47,7 @@ export type Recommendation = {
 };
 
 // 日付はドライバーごとに型が変わらないよう、SQL で文字列にしてから受け取る
-const BOOK_COLUMNS = `id, title, author, publisher, description, isbn, cover_url, cover_link, status, learnings, sources,
+const BOOK_COLUMNS = `id, title, author, publisher, description, isbn, cover_url, cover_link, price, status, learnings, sources,
   impression, application, finished_on::text AS finished_on, updated_at::text AS updated_at`;
 
 export async function listBooks(): Promise<Book[]> {
@@ -83,6 +85,10 @@ export async function setCover(id: number, cover: { url: string; link: string } 
     cover?.url ?? "",
     cover?.link ?? "",
   ]);
+}
+
+export async function setPrice(id: number, price: number | null): Promise<void> {
+  await query(`UPDATE books SET price = $2 WHERE id = $1`, [id, price]);
 }
 
 export async function updateBook(

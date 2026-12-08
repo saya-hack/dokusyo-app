@@ -80,6 +80,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               >
                 Google Books
               </a>
+              から、定価は
+              <a
+                href="https://openbd.jp/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mx-1 underline decoration-slate-300 underline-offset-2 hover:text-foreground"
+              >
+                openBD
+              </a>
               から表示しています
             </p>
           </div>

@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai";
 import { assertAdmin, logout, verifyPasswordAndLogin } from "@/lib/auth";
 import { findCover, isGoogleBooksUrl, normalizeIsbn, searchBooks, type BookCandidate } from "@/lib/google-books";
+import { findListPrice } from "@/lib/openbd";
 import {
   consumeUsage,
   deleteBook,
@@ -25,6 +26,7 @@ import {
   listBooks,
   saveProfile,
   setCover,
+  setPrice,
   STATUS_LABELS,
   updateBook,
   type Source,
@@ -137,10 +139,14 @@ export async function createBookAction(formData: FormData): Promise<void> {
   // 候補から選んだときは、候補の一覧で見せた表紙をそのまま使う。手入力のときはここで探す
   const coverUrl = text(formData, "cover_url", 1000);
   const coverLink = text(formData, "cover_link", 1000);
-  const cover = isGoogleBooksUrl(coverUrl)
-    ? { url: coverUrl, link: isGoogleBooksUrl(coverLink) ? coverLink : "" }
-    : await findCover({ isbn, title, author });
+  const [cover, price] = await Promise.all([
+    isGoogleBooksUrl(coverUrl)
+      ? { url: coverUrl, link: isGoogleBooksUrl(coverLink) ? coverLink : "" }
+      : findCover({ isbn, title, author }),
+    findListPrice(isbn),
+  ]);
   await setCover(id, cover);
+  await setPrice(id, price);
   revalidatePath("/");
   redirect(`/admin/books/${id}/edit`);
 }
@@ -202,17 +208,22 @@ export async function saveBookAction(
   if (!title) return { ok: false, error: "タイトルは必須です。" };
   if (!isStatus(status)) return { ok: false, error: "状態が正しくありません。" };
   const finished = text(formData, "finished_on", 10);
+  const isbn = normalizeIsbn(text(formData, "isbn", 20));
+  const before = await getBook(bookId);
   await updateBook(bookId, {
     title,
     author: text(formData, "author", 200),
     status,
     learnings: text(formData, "learnings"),
-    isbn: normalizeIsbn(text(formData, "isbn", 20)),
+    isbn,
     sources: parseSources(text(formData, "sources")),
     impression: text(formData, "impression"),
     application: text(formData, "application"),
     finished_on: /^\d{4}-\d{2}-\d{2}$/.test(finished) ? finished : null,
   });
+  // ISBN が変わったときと、まだ定価が無いときだけ openBD に問い合わせる
+  if (!isbn) await setPrice(bookId, null);
+  else if (isbn !== before?.isbn || before?.price == null) await setPrice(bookId, await findListPrice(isbn));
   revalidatePath("/");
   revalidatePath(`/books/${bookId}`);
   // 保存したら、公開画面での見え方を確かめられるよう詳細ページへ移る
