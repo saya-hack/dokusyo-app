@@ -13,7 +13,7 @@ function BookCard({ book }: { book: Book }) {
       ?.trim()
       .slice(2) ?? "";
   return (
-    <Link href={`/books/${book.id}`} className="glass-card group flex items-start gap-4">
+    <Link href={`/books/${book.id}`} className="glass-card group flex min-w-0 items-start gap-4">
       <BookCover title={book.title} coverUrl={book.cover_url} />
       <div className="min-w-0 flex-1">
         {/* 区分（購入予定など）は一覧の見出しで分かるため、カードには出さない */}
@@ -34,6 +34,7 @@ export default function Home() {
   return (
     <div className="space-y-10">
       <PageHeader
+        eyebrow="Reading Notes"
         title="本から学べることの記録"
         description="書評をもとに学べることをAIがまとめ、感想から自分への活かし方を考えます。"
       />
