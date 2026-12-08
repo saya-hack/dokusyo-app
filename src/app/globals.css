@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+/*
+ * 白をベースにしたガラス風（Liquid Glass 風）のデザイン。
+ * 背景に淡い色のにじみを置き、その上に半透明でぼかしの効いた面を重ねる。
+ */
+
+:root {
+  --background: #f7f8fb;
+  --foreground: #1d2433;
+  --muted: #5b6475;
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-bg-strong: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 1px 1px rgba(17, 24, 39, 0.04), 0 8px 24px -6px rgba(31, 41, 80, 0.12),
+    0 24px 48px -12px rgba(31, 41, 80, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  color: var(--foreground);
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  font-feature-settings: "palt";
+  letter-spacing: 0.01em;
+  position: relative;
+  isolation: isolate;
+}
+
+/* 背景の色のにじみ。ガラス面の下で透けて見える */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20vmax;
+  z-index: -2;
+  background:
+    radial-gradient(30vmax 26vmax at 30% 22%, rgba(125, 180, 255, 0.85), transparent 70%),
+    radial-gradient(28vmax 24vmax at 72% 26%, rgba(200, 160, 255, 0.75), transparent 70%),
+    radial-gradient(32vmax 28vmax at 68% 70%, rgba(110, 231, 210, 0.7), transparent 70%),
+    radial-gradient(28vmax 24vmax at 30% 74%, rgba(255, 180, 200, 0.7), transparent 70%);
+  filter: blur(20px);
+  animation: drift 28s ease-in-out infinite alternate;
+}
+
+/* 細かい粒子で、のっぺりしたグラデーションに質感を足す */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+  mix-blend-mode: soft-light;
+}
+
+@keyframes drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-3vmax, 2vmax, 0) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
+}
+
+::selection {
+  background: rgba(147, 197, 253, 0.45);
+}
+
+/* ---- ガラスの面 ---- */
+
+@utility glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+
+@utility glass-strong {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+}
+
+@utility glass-panel {
+  @apply glass rounded-3xl p-6;
+}
+
+@utility glass-card {
+  @apply glass rounded-2xl p-5 transition duration-300 ease-out;
+  &:hover {
+    transform: translateY(-2px);
+    background: var(--glass-bg-strong);
+    box-shadow: var(--glass-highlight), 0 1px 1px rgba(17, 24, 39, 0.04),
+      0 14px 32px -8px rgba(31, 41, 80, 0.18), 0 32px 64px -16px rgba(31, 41, 80, 0.14);
+  }
+}
+
+/* ---- 入力欄 ---- */
+
+@utility field {
+  @apply w-full rounded-xl px-3.5 py-2.5 text-sm text-foreground transition placeholder:text-slate-400;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 2px rgba(31, 41, 80, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  &:focus {
+    outline: none;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: inset 0 1px 2px rgba(31, 41, 80, 0.06), 0 0 0 4px rgba(147, 197, 253, 0.35);
+  }
+}
+
+/* ---- ボタン ---- */
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-medium whitespace-nowrap transition duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100;
+}
+
+@utility btn-primary {
+  @apply btn text-white;
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.92), rgba(15, 23, 42, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px -4px rgba(15, 23, 42, 0.35);
+  &:hover:not(:disabled) {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 22px -6px rgba(15, 23, 42, 0.45);
+  }
+}
+
+@utility btn-secondary {
+  @apply btn glass text-foreground;
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.85);
+  }
+}
+
+@utility btn-danger {
+  @apply btn glass text-rose-600;
+  &:hover:not(:disabled) {
+    background: rgba(255, 241, 242, 0.85);
+  }
+}
+
+/* ---- 小さなラベル ---- */
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 2px rgba(31, 41, 80, 0.06);
+}
+
+@utility eyebrow {
+  @apply text-[11px] font-semibold tracking-[0.18em] text-muted uppercase;
+}

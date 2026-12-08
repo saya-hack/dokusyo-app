@@ -1,0 +1,268 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import {
+  AiError,
+  findCandidates,
+  recommendBooks,
+  suggestApplication,
+  summarizeLearnings,
+  type Candidate,
+} from "@/lib/ai";
+import { assertAdmin, logout, verifyPasswordAndLogin } from "@/lib/auth";
+import { findCover, normalizeIsbn } from "@/lib/covers";
+import {
+  consumeUsage,
+  deleteBook,
+  deleteRecommendation,
+  getBook,
+  getProfile,
+  getRecommendation,
+  insertBook,
+  insertRecommendations,
+  isStatus,
+  linkRecommendation,
+  listBooks,
+  saveProfile,
+  setCover,
+  STATUS_LABELS,
+  updateBook,
+  type Source,
+} from "@/lib/books";
+
+// Server Action は画面を通さず直接呼ばれることもあるので、
+// 変更や AI の呼び出しをする処理は、すべて先頭で管理者かどうかを確かめる。
+
+export type ActionResult<T = undefined> =
+  | { ok: true; data: T }
+  | { ok: false; error: string };
+
+const LIMIT_MESSAGE = "今日のAI利用回数の上限に達しました。明日また試してください。";
+
+function text(formData: FormData, key: string, max = 20000): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+async function runAi<T>(kind: string, task: () => Promise<T>): Promise<ActionResult<T>> {
+  await assertAdmin();
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return { ok: false, error: "APIキー（ANTHROPIC_API_KEY）が設定されていません。" };
+  }
+  if (!(await consumeUsage(kind))) return { ok: false, error: LIMIT_MESSAGE };
+  revalidatePath("/", "layout"); // 画面の「今日のAI利用」を更新する
+  try {
+    return { ok: true, data: await task() };
+  } catch (error) {
+    console.error(error);
+    const message = error instanceof AiError ? error.message : "処理に失敗しました。";
+    return { ok: false, error: message };
+  }
+}
+
+// ---- ログイン ----
+
+export async function loginAction(
+  _prev: { error: string } | null,
+  formData: FormData,
+): Promise<{ error: string } | null> {
+  const ok = await verifyPasswordAndLogin(text(formData, "password", 200));
+  if (!ok) {
+    await new Promise((resolve) => setTimeout(resolve, 1000)); // 総当たりを遅らせる
+    return { error: "パスワードが違います。" };
+  }
+  redirect("/");
+}
+
+export async function logoutAction(): Promise<void> {
+  await logout();
+  redirect("/");
+}
+
+// ---- 本の追加 ----
+
+export async function findCandidatesAction(
+  title: string,
+  author: string,
+): Promise<ActionResult<Candidate[]>> {
+  const t = title.trim().slice(0, 200);
+  if (!t) return { ok: false, error: "タイトルを入れてください。" };
+  return runAi("candidates", () => findCandidates(t, author.trim().slice(0, 100)));
+}
+
+export async function createBookAction(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const title = text(formData, "title", 200);
+  const status = formData.get("status");
+  if (!title || !isStatus(status)) throw new Error("入力が正しくありません");
+  const author = text(formData, "author", 200);
+  const isbn = normalizeIsbn(text(formData, "isbn", 20));
+  const id = await insertBook({
+    title,
+    author,
+    publisher: text(formData, "publisher", 200),
+    description: text(formData, "description", 1000),
+    isbn,
+    status,
+  });
+  await setCover(id, await findCover({ isbn, title, author }));
+  revalidatePath("/");
+  redirect(`/admin/books/${id}/edit`);
+}
+
+// ---- 本の編集 ----
+
+export async function summarizeAction(
+  bookId: number,
+): Promise<ActionResult<{ learnings: string; sources: Source[] }>> {
+  await assertAdmin();
+  const book = await getBook(bookId);
+  if (!book) return { ok: false, error: "本が見つかりません。" };
+  return runAi("learnings", () => summarizeLearnings(book));
+}
+
+export async function applicationAction(
+  bookId: number,
+  learnings: string,
+  impression: string,
+): Promise<ActionResult<string>> {
+  await assertAdmin();
+  const book = await getBook(bookId);
+  if (!book) return { ok: false, error: "本が見つかりません。" };
+  if (!impression.trim()) return { ok: false, error: "先に感想を書いてください。" };
+  const profile = await getProfile();
+  return runAi("application", () =>
+    suggestApplication({
+      title: book.title,
+      learnings: learnings.slice(0, 5000),
+      impression: impression.slice(0, 5000),
+      profile,
+    }),
+  );
+}
+
+function parseSources(raw: string): Source[] {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!Array.isArray(value)) return [];
+    return value
+      .filter(
+        (s): s is Source =>
+          typeof s?.url === "string" && typeof s?.title === "string" && /^https?:\/\//.test(s.url),
+      )
+      .slice(0, 20);
+  } catch {
+    return [];
+  }
+}
+
+export async function saveBookAction(
+  bookId: number,
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  await assertAdmin();
+  const title = text(formData, "title", 200);
+  const status = formData.get("status");
+  if (!title) return { ok: false, error: "タイトルは必須です。" };
+  if (!isStatus(status)) return { ok: false, error: "状態が正しくありません。" };
+  const finished = text(formData, "finished_on", 10);
+  await updateBook(bookId, {
+    title,
+    author: text(formData, "author", 200),
+    status,
+    learnings: text(formData, "learnings"),
+    isbn: normalizeIsbn(text(formData, "isbn", 20)),
+    sources: parseSources(text(formData, "sources")),
+    impression: text(formData, "impression"),
+    application: text(formData, "application"),
+    finished_on: /^\d{4}-\d{2}-\d{2}$/.test(finished) ? finished : null,
+  });
+  revalidatePath("/");
+  revalidatePath(`/books/${bookId}`);
+  return { ok: true, data: undefined };
+}
+
+/** 保存済みの ISBN・タイトル・著者で表紙を探し直す。AI は使わない */
+export async function refreshCoverAction(bookId: number): Promise<ActionResult<string>> {
+  await assertAdmin();
+  const book = await getBook(bookId);
+  if (!book) return { ok: false, error: "本が見つかりません。" };
+  if (!process.env.GOOGLE_BOOKS_API_KEY) {
+    return { ok: false, error: "Google Books のAPIキー（GOOGLE_BOOKS_API_KEY）が設定されていません。" };
+  }
+  const cover = await findCover(book);
+  await setCover(bookId, cover);
+  revalidatePath("/");
+  revalidatePath(`/books/${bookId}`);
+  revalidatePath(`/admin/books/${bookId}/edit`);
+  return cover ? { ok: true, data: cover.url } : { ok: false, error: "表紙が見つかりませんでした。" };
+}
+
+export async function deleteBookAction(bookId: number): Promise<void> {
+  await assertAdmin();
+  await deleteBook(bookId);
+  revalidatePath("/");
+  redirect("/");
+}
+
+// ---- 自分について ----
+
+export async function saveProfileAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  await assertAdmin();
+  await saveProfile(text(formData, "content", 5000));
+  return { ok: true, data: undefined };
+}
+
+// ---- リコメンド ----
+
+export async function recommendAction(): Promise<ActionResult<number>> {
+  await assertAdmin();
+  const [profile, books] = await Promise.all([getProfile(), listBooks()]);
+  const result = await runAi("recommend", () =>
+    recommendBooks({
+      profile,
+      books: books.map((b) => ({
+        title: b.title,
+        author: b.author,
+        status: STATUS_LABELS[b.status],
+        impression: b.impression,
+      })),
+    }),
+  );
+  if (!result.ok) return result;
+  if (result.data.length === 0) {
+    return { ok: false, error: "実在を確かめられる本が見つかりませんでした。もう一度試してください。" };
+  }
+  await insertRecommendations(result.data);
+  revalidatePath("/recommendations");
+  return { ok: true, data: result.data.length };
+}
+
+export async function addRecommendationToWishlistAction(id: number): Promise<void> {
+  await assertAdmin();
+  const rec = await getRecommendation(id);
+  if (!rec || rec.book_id) return;
+  const bookId = await insertBook({
+    title: rec.title,
+    author: rec.author,
+    publisher: "",
+    description: "",
+    isbn: "",
+    status: "wishlist",
+  });
+  await setCover(bookId, await findCover({ isbn: "", title: rec.title, author: rec.author }));
+  await linkRecommendation(id, bookId);
+  revalidatePath("/");
+  revalidatePath("/recommendations");
+}
+
+export async function deleteRecommendationAction(id: number): Promise<void> {
+  await assertAdmin();
+  await deleteRecommendation(id);
+  revalidatePath("/recommendations");
+}
