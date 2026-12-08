@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logoutAction } from "./actions";
+import { NavLink } from "@/components/NavLink";
 import { isAdmin } from "@/lib/auth";
 import "./globals.css";
 
@@ -13,19 +14,44 @@ export const metadata: Metadata = {
 const navLink =
   "rounded-full px-3.5 py-1.5 text-slate-600 transition hover:bg-white/70 hover:text-slate-900";
 
+// 今のページの判定（URLの読み取り）は事前描画できないため、Suspense で囲む。判定が出るまでは通常の見た目で出す
+function MenuItem({
+  href,
+  section,
+  children,
+}: {
+  href: string;
+  section: "books" | "recommendations";
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <Link href={href} className={navLink}>
+          {children}
+        </Link>
+      }
+    >
+      <NavLink href={href} section={section}>
+        {children}
+      </NavLink>
+    </Suspense>
+  );
+}
+
 async function AdminNav() {
   if (!(await isAdmin())) {
     return (
-      <Link href="/admin/login" className={navLink}>
+      <NavLink href="/admin/login" section="login">
         ログイン
-      </Link>
+      </NavLink>
     );
   }
   return (
     <>
-      <Link href="/admin/profile" className={navLink}>
+      <NavLink href="/admin/profile" section="profile">
         自分について
-      </Link>
+      </NavLink>
       <form action={logoutAction}>
         <button type="submit" className={navLink}>
           ログアウト
@@ -55,12 +81,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               />
               読書記録
             </Link>
-            <Link href="/" className={navLink}>
+            <MenuItem href="/" section="books">
               本の一覧
-            </Link>
-            <Link href="/recommendations" className={navLink}>
+            </MenuItem>
+            <MenuItem href="/recommendations" section="recommendations">
               リコメンド
-            </Link>
+            </MenuItem>
             <Suspense fallback={null}>
               <AdminNav />
             </Suspense>

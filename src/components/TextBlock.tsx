@@ -41,7 +41,7 @@ export function TextBlock({ text, empty }: { text: string; empty?: string }) {
 export function SourceList({ sources }: { sources: Source[] }) {
   if (sources.length === 0) return null;
   return (
-    <details className="group mt-5 rounded-2xl bg-white/40 px-4 py-3">
+    <details className="group mt-5 rounded-xl bg-white/40 px-4 py-3">
       <summary className="cursor-pointer list-none text-xs font-semibold text-muted select-none">
         出典 {sources.length}件
         <span className="ml-1 inline-block transition group-open:rotate-90">›</span>

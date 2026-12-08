@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SourceList, TextBlock } from "@/components/TextBlock";
-import { BookCover, StatusChip } from "@/components/ui";
+import { BookCover, Panel, StatusChip } from "@/components/ui";
 import { isAdmin } from "@/lib/auth";
 import { getBook } from "@/lib/books";
 import { withTax } from "@/lib/openbd";
@@ -13,24 +13,6 @@ async function EditLink({ id }: { id: number }) {
     <Link href={`/admin/books/${id}/edit`} className="btn-secondary">
       編集する
     </Link>
-  );
-}
-
-function Section({
-  eyebrow,
-  title,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="glass-panel">
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 className="mt-1.5 mb-4 text-lg font-bold tracking-wide">{title}</h2>
-      {children}
-    </section>
   );
 }
 
@@ -75,7 +57,7 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
           <div className="flex flex-wrap items-center gap-2">
             <StatusChip status={book.status} />
             {book.status === "done" && book.finished_on && (
-              <span className="text-xs text-muted">{book.finished_on} 読了</span>
+              <span className="text-xs text-muted tabular-nums">{book.finished_on} 読了</span>
             )}
           </div>
           <h1 className="mt-3 text-2xl leading-snug font-bold tracking-wide sm:text-3xl">{book.title}</h1>
@@ -95,23 +77,23 @@ async function BookDetail({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </header>
 
-      <Section eyebrow="Learnings" title="この本で学べること">
+      <Panel eyebrow="Learnings" title="この本で学べること">
         <TextBlock text={book.learnings} />
         <SourceList sources={book.sources} />
         {book.learnings.trim() && (
-          <p className="mt-4 text-xs leading-relaxed text-muted">
+          <p className="text-xs leading-relaxed text-muted">
             Web上の書評・レビュー・内容紹介をもとにAIがまとめ、本人が確認したものです。本の内容をすべて確かめたものではありません。
           </p>
         )}
-      </Section>
+      </Panel>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Section eyebrow="Impression" title="感想">
+        <Panel eyebrow="Impression" title="感想">
           <TextBlock text={book.impression} empty="まだ書いていません" />
-        </Section>
-        <Section eyebrow="Application" title="自分への応用">
+        </Panel>
+        <Panel eyebrow="Application" title="自分への応用">
           <TextBlock text={book.application} empty="まだありません" />
-        </Section>
+        </Panel>
       </div>
     </article>
   );

@@ -9,22 +9,13 @@ import {
   summarizeAction,
 } from "@/app/actions";
 import type { Book, Source } from "@/lib/books";
-import { BookCover } from "@/components/ui";
+import { BookCover, Panel } from "@/components/ui";
 
 const STATUS_OPTIONS = [
   { value: "wishlist", label: "購入予定" },
   { value: "shelf", label: "本棚" },
   { value: "done", label: "読了" },
 ];
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="glass-panel space-y-4">
-      <h2 className="text-base font-bold tracking-wide">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 export function BookEditor({ book }: { book: Book }) {
   const [learnings, setLearnings] = useState(book.learnings);
@@ -98,7 +89,7 @@ export function BookEditor({ book }: { book: Book }) {
 
   return (
     <form action={saveAction} className="space-y-6">
-      <Card title="基本情報">
+      <Panel title="基本情報">
         <div className="flex flex-col gap-6 sm:flex-row">
         <div className="flex shrink-0 flex-col items-center gap-2">
           <BookCover title={book.title} coverUrl={coverUrl} size="lg" />
@@ -147,9 +138,9 @@ export function BookEditor({ book }: { book: Book }) {
         </div>
         </div>
         {book.description && <p className="text-sm leading-7 text-slate-600">{book.description}</p>}
-      </Card>
+      </Panel>
 
-      <Card title="この本で学べること">
+      <Panel title="この本で学べること">
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={summarize} disabled={busy} className="btn-secondary">
             {summarizing ? "まとめています…" : "✦ AIで書評からまとめる"}
@@ -170,7 +161,7 @@ export function BookEditor({ book }: { book: Book }) {
         {sources.length > 0 && (
           <div>
             <p className="text-xs font-semibold text-muted">出典（検索結果で確かめられたもの）</p>
-            <ul className="mt-2 space-y-1.5 rounded-2xl bg-white/40 p-3 text-xs">
+            <ul className="mt-2 space-y-1.5 rounded-xl bg-white/40 p-3 text-xs">
               {sources.map((s) => (
                 <li key={s.url} className="flex items-start gap-2">
                   <a
@@ -194,9 +185,9 @@ export function BookEditor({ book }: { book: Book }) {
             </ul>
           </div>
         )}
-      </Card>
+      </Panel>
 
-      <Card title="感想">
+      <Panel title="感想">
         <textarea
           name="impression"
           value={impression}
@@ -205,9 +196,9 @@ export function BookEditor({ book }: { book: Book }) {
           placeholder="読んで考えたこと、印象に残ったこと"
           className="field leading-7"
         />
-      </Card>
+      </Panel>
 
-      <Card title="自分への応用">
+      <Panel title="自分への応用">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -226,7 +217,7 @@ export function BookEditor({ book }: { book: Book }) {
           rows={6}
           className="field leading-7"
         />
-      </Card>
+      </Panel>
 
       {aiError && (
         <p className="glass rounded-2xl px-4 py-3 text-sm text-rose-600">{aiError}</p>

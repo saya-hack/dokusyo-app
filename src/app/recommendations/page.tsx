@@ -52,14 +52,14 @@ async function RecommendationList() {
       <div className="grid gap-4 md:grid-cols-2">
         {recs.map((rec) => (
           <div key={rec.id} className="glass-card flex flex-col">
-            <div className="flex gap-4">
+            <div className="flex items-start gap-4">
               <BookCover title={rec.title} />
               <div className="min-w-0">
-                <p className="font-semibold leading-snug">{rec.title}</p>
+                <p className="text-[15px] leading-snug font-semibold">{rec.title}</p>
                 {rec.author && <p className="mt-1 text-xs text-muted">{rec.author}</p>}
               </div>
             </div>
-            <p className="mt-4 text-sm leading-7 text-slate-700">{rec.reason}</p>
+            <p className="mt-4 text-sm leading-7 text-slate-600">{rec.reason}</p>
             <SourceList sources={rec.sources} />
             {admin && <AdminControls rec={rec} />}
           </div>

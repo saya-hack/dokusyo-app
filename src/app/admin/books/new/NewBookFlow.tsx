@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { createBookAction, findCandidatesAction, searchBooksAction } from "@/app/actions";
 import type { BookCandidate } from "@/lib/google-books";
-import { BookCover } from "@/components/ui";
+import { BookCover, Panel } from "@/components/ui";
 
 function StepBadge({ n }: { n: number }) {
   return (
@@ -70,8 +70,7 @@ export function NewBookFlow() {
 
   return (
     <div className="space-y-6">
-      <section className="glass-panel space-y-4">
-        <h2 className="flex items-center gap-2.5 text-base font-bold"><StepBadge n={1} />タイトルから本を探す</h2>
+      <Panel icon={<StepBadge n={1} />} title="タイトルから本を探す">
         <div className="grid gap-3 sm:grid-cols-[2fr_1fr_auto]">
           <input
             value={title}
@@ -95,11 +94,10 @@ export function NewBookFlow() {
           </button>
         </div>
         {error && <p className="text-sm text-rose-600">{error}</p>}
-      </section>
+      </Panel>
 
       {candidates && (
-        <section className="glass-panel space-y-4">
-          <h2 className="flex items-center gap-2.5 text-base font-bold"><StepBadge n={2} />登録する本を選ぶ</h2>
+        <Panel icon={<StepBadge n={2} />} title="登録する本を選ぶ">
           <p className="text-xs text-muted">
             {source === "ai" ? "AIがWeb検索で探した候補です。" : "Google Books で見つかった候補です。"}
           </p>
@@ -108,11 +106,11 @@ export function NewBookFlow() {
             <form
               key={i}
               action={createBookAction}
-              className="flex gap-4 rounded-2xl bg-white/50 p-4 transition hover:bg-white/75"
+              className="flex items-start gap-4 rounded-xl bg-white/50 p-4 transition hover:bg-white/75"
             >
               <BookCover title={c.title} coverUrl={c.cover?.url} />
               <div className="min-w-0 flex-1 space-y-1.5">
-              <p className="font-semibold leading-snug">{c.title}</p>
+              <p className="text-[15px] leading-snug font-semibold">{c.title}</p>
               <p className="text-xs text-muted">
                 {[c.author, c.publisher, c.year, c.isbn && `ISBN ${c.isbn}`].filter(Boolean).join(" / ")}
               </p>
@@ -149,7 +147,7 @@ export function NewBookFlow() {
               </p>
             </div>
           )}
-        </section>
+        </Panel>
       )}
 
       <section className="glass rounded-2xl px-6 py-4">

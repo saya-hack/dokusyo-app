@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BookCover, SectionHeading, StatusChip } from "@/components/ui";
+import { PageHeader } from "@/components/PageHeader";
+import { BookCover, SectionHeading } from "@/components/ui";
 import { listBooks, STATUS_LABELS, STATUSES, type Book } from "@/lib/books";
 
 function BookCard({ book }: { book: Book }) {
@@ -12,19 +13,17 @@ function BookCard({ book }: { book: Book }) {
       ?.trim()
       .slice(2) ?? "";
   return (
-    <Link href={`/books/${book.id}`} className="glass-card group flex gap-4">
+    <Link href={`/books/${book.id}`} className="glass-card group flex items-start gap-4">
       <BookCover title={book.title} coverUrl={book.cover_url} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <StatusChip status={book.status} />
-          {book.status === "done" && book.finished_on && (
-            <span className="text-[11px] text-muted">{book.finished_on}</span>
-          )}
-        </div>
-        <p className="mt-1.5 line-clamp-2 font-semibold leading-snug">{book.title}</p>
-        {book.author && <p className="mt-0.5 text-xs text-muted">{book.author}</p>}
+        {/* 区分（購入予定など）は一覧の見出しで分かるため、カードには出さない */}
+        <p className="line-clamp-3 text-[15px] leading-snug font-semibold">{book.title}</p>
+        {book.author && <p className="mt-1 truncate text-xs text-muted">{book.author}</p>}
+        {book.status === "done" && book.finished_on && (
+          <p className="mt-1 text-xs text-muted tabular-nums">{book.finished_on} 読了</p>
+        )}
         {firstPoint && (
-          <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-slate-600">{firstPoint}</p>
+          <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-slate-600">{firstPoint}</p>
         )}
       </div>
     </Link>
@@ -33,13 +32,11 @@ function BookCard({ book }: { book: Book }) {
 
 export default function Home() {
   return (
-    <div className="space-y-12">
-      <section className="pt-2">
-        <h1 className="text-xl leading-snug font-bold tracking-wide sm:text-2xl">本から学べることの記録</h1>
-        <p className="mt-2 text-sm leading-7 text-slate-600">
-          書評をもとに学べることをAIがまとめ、感想から自分への活かし方を考えます。
-        </p>
-      </section>
+    <div className="space-y-10">
+      <PageHeader
+        title="本から学べることの記録"
+        description="書評をもとに学べることをAIがまとめ、感想から自分への活かし方を考えます。"
+      />
       <Suspense fallback={<p className="text-sm text-muted">読み込み中…</p>}>
         <BookShelves />
       </Suspense>
@@ -53,14 +50,14 @@ async function BookShelves() {
     return <p className="text-sm text-muted">まだ本が登録されていません。</p>;
   }
   return (
-    <div className="space-y-12">
+    <div className="space-y-10">
       {STATUSES.map((status) => {
         const list = books.filter((b) => b.status === status);
         if (list.length === 0) return null;
         return (
           <section key={status}>
             <SectionHeading title={STATUS_LABELS[status]} count={list.length} />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               {list.map((book) => (
                 <BookCard key={book.id} book={book} />
               ))}

@@ -44,7 +44,7 @@ export function BookCover({
 }) {
   const [a, b] = PALETTES[hash(title) % PALETTES.length];
   const first = [...title.replace(/^[\s「『【［(（]+/, "")][0] ?? "本";
-  const dims = size === "lg" ? "h-36 w-26 text-4xl rounded-2xl" : "h-20 w-14 text-xl rounded-xl";
+  const dims = size === "lg" ? "h-36 w-26 text-4xl rounded-2xl" : "h-24 w-16 text-2xl rounded-xl";
 
   if (coverUrl) {
     // 表紙画像（Google Books）。画像の上にガラスの照り返しだけ重ねる
@@ -96,5 +96,29 @@ export function SectionHeading({
       </h2>
       {children}
     </div>
+  );
+}
+
+/** ガラスの面に見出しを付けた区画。詳細・編集・追加の各画面で同じ形にそろえる */
+export function Panel({
+  eyebrow,
+  title,
+  icon,
+  children,
+}: {
+  eyebrow?: string;
+  title: string;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="glass-panel">
+      {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
+      <h2 className="mb-4 flex items-center gap-2.5 text-lg font-bold tracking-wide">
+        {icon}
+        {title}
+      </h2>
+      <div className="space-y-4">{children}</div>
+    </section>
   );
 }

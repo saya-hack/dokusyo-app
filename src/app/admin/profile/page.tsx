@@ -16,7 +16,7 @@ async function Profile() {
   await requireAdminPage();
   const content = await getProfile();
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         eyebrow="Profile"
         title="自分について"
