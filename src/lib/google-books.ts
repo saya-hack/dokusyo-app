@@ -102,9 +102,31 @@ export type BookCandidate = {
   cover: Cover | null;
 };
 
-/** 表記ゆれ（全角半角・記号・空白）を除いた比較用の文字列 */
+// 人名に多い異体字。Unicode の正規化（NFKC）ではそろわないため、比較のときだけ通常の字に読み替える
+// 例：同じ本でも、紙の版は「山崎康司」、電子版は「山﨑康司」で登録されていることがある
+const VARIANT_CHARS: Record<string, string> = {
+  "﨑": "崎",
+  "髙": "高",
+  "𠮷": "吉",
+  "德": "徳",
+  "邊": "辺",
+  "邉": "辺",
+  "濵": "浜",
+  "濱": "浜",
+  "齋": "斎",
+  "齊": "斉",
+  "櫻": "桜",
+  "廣": "広",
+  "國": "国",
+};
+
+/** 表記ゆれ（全角半角・記号・空白・人名の異体字）を除いた比較用の文字列 */
 function normalizeForMatch(value: string): string {
-  return value.normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+  return [...value.normalize("NFKC")]
+    .map((char) => VARIANT_CHARS[char] ?? char)
+    .join("")
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]/gu, "");
 }
 
 function shorten(value: string, max: number): string {
@@ -148,6 +170,8 @@ export async function searchBooks(title: string, author: string): Promise<BookCa
   for (const volume of volumes) {
     const c = toCandidate(volume);
     if (!c || !normalizeForMatch(c.title).includes(wanted)) continue;
+    // 著者も ISBN も無いものは、図書館の目録などの断片的な情報なので候補にしない
+    if (!c.author && !c.isbn) continue;
     const id = normalizeForMatch(c.title) + "|" + normalizeForMatch(c.author.split("、")[0] ?? "");
     const prev = merged.get(id);
     if (!prev) {
