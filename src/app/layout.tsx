@@ -6,7 +6,7 @@ import { isAdmin } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "読書アプリ（仮）",
+  title: "読書記録",
   description: "本から学べることと、その応用をまとめる読書記録",
 };
 
@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   boxShadow: "inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 10px -2px rgba(99,102,241,0.35)",
                 }}
               />
-              読書アプリ（仮）
+              読書記録
             </Link>
             <Link href="/" className={navLink}>
               本の一覧
