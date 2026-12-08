@@ -44,7 +44,20 @@ export type Recommendation = {
   sources: Source[];
   book_id: number | null;
   created_at: string;
+} & RecommendationDetails;
+
+/** リコメンドの本の情報。Google Books で見つからなかったときは空（定価は null） */
+export type RecommendationDetails = {
+  isbn: string;
+  publisher: string;
+  description: string;
+  cover_url: string;
+  cover_link: string;
+  price: number | null;
 };
+
+const RECOMMENDATION_COLUMNS = `id, title, author, reason, sources, book_id, created_at::text AS created_at,
+    isbn, publisher, description, cover_url, cover_link, price`;
 
 // 日付はドライバーごとに型が変わらないよう、SQL で文字列にしてから受け取る
 const BOOK_COLUMNS = `id, title, author, publisher, description, isbn, cover_url, cover_link, price, status, learnings, sources,
@@ -143,26 +156,36 @@ export async function saveProfile(content: string): Promise<void> {
 
 export async function listRecommendations(): Promise<Recommendation[]> {
   return query<Recommendation>(
-    `SELECT id, title, author, reason, sources, book_id, created_at::text AS created_at
-     FROM recommendations ORDER BY created_at DESC, id ASC`,
+    `SELECT ${RECOMMENDATION_COLUMNS} FROM recommendations ORDER BY created_at DESC, id ASC`,
   );
 }
 
 export async function insertRecommendations(
-  items: { title: string; author: string; reason: string; sources: Source[] }[],
+  items: ({ title: string; author: string; reason: string; sources: Source[] } & RecommendationDetails)[],
 ): Promise<void> {
   for (const item of items) {
     await query(
-      `INSERT INTO recommendations (title, author, reason, sources) VALUES ($1, $2, $3, $4::jsonb)`,
-      [item.title, item.author, item.reason, JSON.stringify(item.sources)],
+      `INSERT INTO recommendations (title, author, reason, sources, isbn, publisher, description, cover_url, cover_link, price)
+       VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10)`,
+      [
+        item.title,
+        item.author,
+        item.reason,
+        JSON.stringify(item.sources),
+        item.isbn,
+        item.publisher,
+        item.description,
+        item.cover_url,
+        item.cover_link,
+        item.price,
+      ],
     );
   }
 }
 
 export async function getRecommendation(id: number): Promise<Recommendation | null> {
   const rows = await query<Recommendation>(
-    `SELECT id, title, author, reason, sources, book_id, created_at::text AS created_at
-     FROM recommendations WHERE id = $1`,
+    `SELECT ${RECOMMENDATION_COLUMNS} FROM recommendations WHERE id = $1`,
     [id],
   );
   return rows[0] ?? null;

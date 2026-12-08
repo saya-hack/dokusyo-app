@@ -191,3 +191,34 @@ export async function searchBooks(title: string, author: string): Promise<BookCa
   }
   return [...merged.values()].slice(0, 5);
 }
+
+/** 副題を除いた書名。AI と Google Books で副題の付け方（有無や区切りの記号）が違うことがあるため */
+function mainTitle(title: string): string {
+  return title.split(/――|—|―|─|～|〜|:|：|\s[-－]/)[0].trim();
+}
+
+/**
+ * 書名と著者から、1冊の本の詳しい情報（ISBN・表紙・出版社など）を探す。リコメンドの本を購入予定に追加するときに使う。
+ * 人が候補を選ばないため、同じ書名の別の本を取り違えないよう、著者名が一致する候補だけを使う。
+ * 見つからなければ null。
+ */
+export async function findBookDetails(title: string, author: string): Promise<BookCandidate | null> {
+  const wantedAuthor = normalizeForMatch(author);
+  // 著者欄は「〇〇 著、△△ 訳」のような書き方もあるため、Google Books の著者のだれかが含まれていれば一致とみなす
+  const authorMatches = (c: BookCandidate) =>
+    !wantedAuthor ||
+    c.author
+      .split("、")
+      .map(normalizeForMatch)
+      .some((name) => name.length >= 2 && (wantedAuthor.includes(name) || name.includes(wantedAuthor)));
+
+  // まず副題込みの書名で探し、見つからなければ副題を除いた書名で探す
+  const titles = [...new Set([title, mainTitle(title)])].filter((t) => normalizeForMatch(t).length >= 2);
+  for (const t of titles) {
+    // 著者欄の書き方が揃っていないため、検索には書名だけを使い、著者は結果を絞るのに使う
+    const matched = (await searchBooks(t, "")).filter(authorMatches);
+    const best = matched.find((c) => c.isbn) ?? matched[0];
+    if (best) return best;
+  }
+  return null;
+}

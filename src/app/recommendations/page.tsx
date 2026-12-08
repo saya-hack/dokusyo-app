@@ -11,6 +11,7 @@ import {
 } from "@/app/actions";
 import { isAdmin } from "@/lib/auth";
 import { listRecommendations, type Recommendation } from "@/lib/books";
+import { withTax } from "@/lib/openbd";
 
 // Web 検索を伴う AI の処理は数十秒かかることがあるため、処理時間の上限を延ばす
 export const maxDuration = 300;
@@ -53,10 +54,25 @@ async function RecommendationList() {
         {recs.map((rec) => (
           <div key={rec.id} className="glass-card flex flex-col">
             <div className="flex items-start gap-4">
-              <BookCover title={rec.title} />
+              <div className="flex shrink-0 flex-col items-start gap-1.5">
+                <BookCover title={rec.title} coverUrl={rec.cover_url} />
+                {rec.cover_url && (
+                  <a
+                    href={rec.cover_link || "https://books.google.com/"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[10px] text-muted underline decoration-slate-300 underline-offset-2 hover:text-foreground"
+                  >
+                    表紙：Google Books
+                  </a>
+                )}
+              </div>
               <div className="min-w-0">
                 <p className="text-[15px] leading-snug font-semibold">{rec.title}</p>
                 {rec.author && <p className="mt-1 text-xs text-muted">{rec.author}</p>}
+                {rec.price && (
+                  <p className="mt-1 text-xs text-muted">定価 {withTax(rec.price).toLocaleString("ja-JP")}円（税込）</p>
+                )}
               </div>
             </div>
             <p className="mt-4 text-sm leading-7 text-slate-600">{rec.reason}</p>

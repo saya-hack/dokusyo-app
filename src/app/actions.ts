@@ -10,7 +10,14 @@ import {
   summarizeLearnings,
 } from "@/lib/ai";
 import { assertAdmin, logout, verifyPasswordAndLogin } from "@/lib/auth";
-import { findCover, isGoogleBooksUrl, normalizeIsbn, searchBooks, type BookCandidate } from "@/lib/google-books";
+import {
+  findBookDetails,
+  findCover,
+  isGoogleBooksUrl,
+  normalizeIsbn,
+  searchBooks,
+  type BookCandidate,
+} from "@/lib/google-books";
 import { findListPrice } from "@/lib/openbd";
 import {
   consumeUsage,
@@ -29,6 +36,7 @@ import {
   setPrice,
   STATUS_LABELS,
   updateBook,
+  type RecommendationDetails,
   type Source,
 } from "@/lib/books";
 
@@ -274,6 +282,26 @@ export async function saveProfileAction(
 
 // ---- リコメンド ----
 
+/**
+ * リコメンドの本の情報（ISBN・表紙・定価など）を探す。AI の提案には書名と著者しかないため、
+ * Google Books で同じ本を探し、その ISBN で openBD から定価を取る。見つからなければ空にする
+ */
+async function lookupRecommendationDetails(title: string, author: string): Promise<RecommendationDetails> {
+  const details = await findBookDetails(title, author).catch((error) => {
+    console.warn("[recommend] 本の情報の取得に失敗しました", error);
+    return null;
+  });
+  const isbn = details?.isbn ?? "";
+  return {
+    isbn,
+    publisher: details?.publisher ?? "",
+    description: details?.description ?? "",
+    cover_url: details?.cover?.url ?? "",
+    cover_link: details?.cover?.link ?? "",
+    price: await findListPrice(isbn),
+  };
+}
+
 export async function recommendAction(): Promise<ActionResult<number>> {
   await assertAdmin();
   const [profile, books] = await Promise.all([getProfile(), listBooks()]);
@@ -292,7 +320,14 @@ export async function recommendAction(): Promise<ActionResult<number>> {
   if (result.data.length === 0) {
     return { ok: false, error: "実在を確かめられる本が見つかりませんでした。もう一度試してください。" };
   }
-  await insertRecommendations(result.data);
+  // 3冊ぶんを同時に探す。AI の利用回数は使わない（Google Books と openBD は無料）
+  const withDetails = await Promise.all(
+    result.data.map(async (item) => ({
+      ...item,
+      ...(await lookupRecommendationDetails(item.title, item.author)),
+    })),
+  );
+  await insertRecommendations(withDetails);
   revalidatePath("/recommendations");
   return { ok: true, data: result.data.length };
 }
@@ -301,15 +336,23 @@ export async function addRecommendationToWishlistAction(id: number): Promise<voi
   await assertAdmin();
   const rec = await getRecommendation(id);
   if (!rec || rec.book_id) return;
+  // 提案を作るときに取った本の情報（ISBN・表紙・定価など）をそのまま使う。
+  // Google Books で見つからなかった本は、表紙だけ書名から探し直し、定価は出さない
   const bookId = await insertBook({
     title: rec.title,
     author: rec.author,
-    publisher: "",
-    description: "",
-    isbn: "",
+    publisher: rec.publisher,
+    description: rec.description,
+    isbn: rec.isbn,
     status: "wishlist",
   });
-  await setCover(bookId, await findCover({ isbn: "", title: rec.title, author: rec.author }));
+  await setCover(
+    bookId,
+    rec.cover_url
+      ? { url: rec.cover_url, link: rec.cover_link }
+      : await findCover({ isbn: rec.isbn, title: rec.title, author: rec.author }),
+  );
+  await setPrice(bookId, rec.price);
   await linkRecommendation(id, bookId);
   revalidatePath("/");
   revalidatePath("/recommendations");

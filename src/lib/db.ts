@@ -51,6 +51,13 @@ const SCHEMA = [
     book_id INTEGER REFERENCES books(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`,
+  // リコメンドの本の情報（Google Books と openBD から、提案を作るときに取る）
+  `ALTER TABLE recommendations ADD COLUMN IF NOT EXISTS isbn TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE recommendations ADD COLUMN IF NOT EXISTS publisher TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE recommendations ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE recommendations ADD COLUMN IF NOT EXISTS cover_url TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE recommendations ADD COLUMN IF NOT EXISTS cover_link TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE recommendations ADD COLUMN IF NOT EXISTS price INTEGER`,
   `CREATE TABLE IF NOT EXISTS ai_usage (
     id SERIAL PRIMARY KEY,
     kind TEXT NOT NULL,
