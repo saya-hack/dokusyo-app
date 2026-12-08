@@ -69,10 +69,17 @@ export function BookEditor({ book }: { book: Book }) {
     });
   }
 
-  function refreshCover() {
+  function refreshCover(event: React.MouseEvent<HTMLButtonElement>) {
+    // 保存前でも、入力中の ISBN・タイトル・著者で探せるようにする
+    const form = event.currentTarget.form;
+    const value = (name: string) => String(form ? (new FormData(form).get(name) ?? "") : "");
     setCoverMessage("");
     startCover(async () => {
-      const result = await refreshCoverAction(book.id);
+      const result = await refreshCoverAction(book.id, {
+        isbn: value("isbn"),
+        title: value("title"),
+        author: value("author"),
+      });
       if (result.ok) {
         setCoverUrl(result.data);
         setCoverMessage("表紙を更新しました");
@@ -134,7 +141,7 @@ export function BookEditor({ book }: { book: Book }) {
             />
           </label>
           <label className="block space-y-1.5 text-xs font-medium text-muted sm:col-span-2">
-            ISBN（表紙を探すときに使います。保存してから「表紙を探し直す」を押してください）
+            ISBN（「表紙を探し直す」で使います）
             <input name="isbn" defaultValue={book.isbn} inputMode="numeric" placeholder="9784..." className="field" />
           </label>
         </div>
@@ -229,7 +236,6 @@ export function BookEditor({ book }: { book: Book }) {
         <button type="submit" disabled={saving || busy} className="btn-primary">
           {saving ? "保存中…" : "保存"}
         </button>
-        {saveState?.ok && <span className="text-sm text-emerald-700">保存しました</span>}
         {saveState && !saveState.ok && <span className="text-sm text-rose-600">{saveState.error}</span>}
         <button type="button" onClick={remove} disabled={deleting} className="btn-danger ml-auto">
           削除

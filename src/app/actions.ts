@@ -201,14 +201,23 @@ export async function saveBookAction(
   });
   revalidatePath("/");
   revalidatePath(`/books/${bookId}`);
-  return { ok: true, data: undefined };
+  // 保存したら、公開画面での見え方を確かめられるよう詳細ページへ移る
+  redirect(`/books/${bookId}`);
 }
 
-/** 保存済みの ISBN・タイトル・著者で表紙を探し直す。AI は使わない */
-export async function refreshCoverAction(bookId: number): Promise<ActionResult<string>> {
+/** 編集中の ISBN・タイトル・著者で表紙を探し直す。AI は使わない */
+export async function refreshCoverAction(
+  bookId: number,
+  input: { isbn: string; title: string; author: string },
+): Promise<ActionResult<string>> {
   await assertAdmin();
-  const book = await getBook(bookId);
-  if (!book) return { ok: false, error: "本が見つかりません。" };
+  const saved = await getBook(bookId);
+  if (!saved) return { ok: false, error: "本が見つかりません。" };
+  const book = {
+    isbn: normalizeIsbn(input.isbn.slice(0, 20)),
+    title: input.title.trim().slice(0, 200) || saved.title,
+    author: input.author.trim().slice(0, 200),
+  };
   if (!process.env.GOOGLE_BOOKS_API_KEY) {
     return { ok: false, error: "Google Books のAPIキー（GOOGLE_BOOKS_API_KEY）が設定されていません。" };
   }
