@@ -322,8 +322,12 @@ const RecommendSchema = z.object({
 export async function recommendBooks(input: {
   profile: string;
   books: { title: string; author: string; status: string; impression: string }[];
+  /** これまでに提案した本。同じ本を何度も勧めないよう、候補から外させる */
+  recommended: { title: string; author: string }[];
 }): Promise<{ title: string; author: string; reason: string; sources: Source[] }[]> {
   try {
+    const recommendedList =
+      input.recommended.map((r) => `- ${r.title}（${r.author || "著者不明"}）`).join("\n") || "（まだなし）";
     const bookList =
       input.books
         .map(
@@ -336,13 +340,16 @@ export async function recommendBooks(input: {
 
     const found = await research(
       `次の人に、次に読む本を3冊勧めたいです。Web検索で候補を探し、実在すること、内容、著者を確かめてください。
-すでに登録されている本は除いてください。
+すでに登録されている本と、これまでに提案した本は除いてください（版や副題の表記が違うだけの同じ本も除く）。
 
 自分について：
 ${input.profile || "（未登録）"}
 
 登録済みの本：
-${bookList}`,
+${bookList}
+
+これまでに提案した本：
+${recommendedList}`,
       6,
     );
     const result = await structure(

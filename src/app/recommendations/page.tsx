@@ -90,7 +90,7 @@ export default function RecommendationsPage() {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Recommendations"
-        title="次に読む本"
+        title="関心に合う本"
         description="これまでに登録した本と、自分の関心をもとに、AIが次に読む本を理由付きで提案したものです。提案した本は、Web検索で実在を確かめています。"
       />
       <Suspense fallback={<p className="text-sm text-muted">読み込み中…</p>}>

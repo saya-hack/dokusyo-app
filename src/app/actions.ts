@@ -14,6 +14,7 @@ import {
   findBookDetails,
   findCover,
   isGoogleBooksUrl,
+  normalizeForMatch,
   normalizeIsbn,
   searchBooks,
   type BookCandidate,
@@ -31,6 +32,7 @@ import {
   isStatus,
   linkRecommendation,
   listBooks,
+  listRecommendations,
   saveProfile,
   setCover,
   setPrice,
@@ -304,7 +306,7 @@ async function lookupRecommendationDetails(title: string, author: string): Promi
 
 export async function recommendAction(): Promise<ActionResult<number>> {
   await assertAdmin();
-  const [profile, books] = await Promise.all([getProfile(), listBooks()]);
+  const [profile, books, recommended] = await Promise.all([getProfile(), listBooks(), listRecommendations()]);
   const result = await runAi("recommend", () =>
     recommendBooks({
       profile,
@@ -314,6 +316,7 @@ export async function recommendAction(): Promise<ActionResult<number>> {
         status: STATUS_LABELS[b.status],
         impression: b.impression,
       })),
+      recommended: recommended.map((r) => ({ title: r.title, author: r.author })),
     }),
   );
   if (!result.ok) return result;
@@ -327,9 +330,24 @@ export async function recommendAction(): Promise<ActionResult<number>> {
       ...(await lookupRecommendationDetails(item.title, item.author)),
     })),
   );
-  await insertRecommendations(withDetails);
+
+  // AI が指示を守らずに同じ本を出すこともあるため、保存の前にも確かめる。
+  // 登録済みの本・これまでの提案・今回の中で、ISBN か表記ゆれを除いた書名が同じものは保存しない
+  const seenIsbns = new Set([...books, ...recommended].map((b) => b.isbn).filter(Boolean));
+  const seenTitles = new Set([...books, ...recommended].map((b) => normalizeForMatch(b.title)));
+  const fresh = withDetails.filter((item) => {
+    const title = normalizeForMatch(item.title);
+    if ((item.isbn && seenIsbns.has(item.isbn)) || seenTitles.has(title)) return false;
+    if (item.isbn) seenIsbns.add(item.isbn);
+    seenTitles.add(title);
+    return true;
+  });
+  if (fresh.length === 0) {
+    return { ok: false, error: "これまでと違う本が見つかりませんでした。もう一度試してください。" };
+  }
+  await insertRecommendations(fresh);
   revalidatePath("/recommendations");
-  return { ok: true, data: result.data.length };
+  return { ok: true, data: fresh.length };
 }
 
 export async function addRecommendationToWishlistAction(id: number): Promise<void> {

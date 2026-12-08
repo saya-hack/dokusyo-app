@@ -121,7 +121,7 @@ const VARIANT_CHARS: Record<string, string> = {
 };
 
 /** 表記ゆれ（全角半角・記号・空白・人名の異体字）を除いた比較用の文字列 */
-function normalizeForMatch(value: string): string {
+export function normalizeForMatch(value: string): string {
   return [...value.normalize("NFKC")]
     .map((char) => VARIANT_CHARS[char] ?? char)
     .join("")
