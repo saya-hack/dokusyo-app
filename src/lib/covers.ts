@@ -16,6 +16,16 @@ type Volume = {
   };
 };
 
+/** 画面から送られてきた表紙の URL が、Google Books のものかを確かめる */
+export function isGoogleBooksUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && /^books.google.[a-z.]+$/.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** 数字と X 以外を除いた ISBN。10桁か13桁でなければ空 */
 export function normalizeIsbn(value: string): string {
   const digits = value.replace(/[^0-9Xx]/g, "").toUpperCase();

@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { createBookAction, findCandidatesAction } from "@/app/actions";
-import type { Candidate } from "@/lib/ai";
+import { createBookAction, findCandidatesAction, type CandidateWithCover } from "@/app/actions";
 import { BookCover } from "@/components/ui";
 
 function StepBadge({ n }: { n: number }) {
@@ -34,7 +33,7 @@ function StatusSelect() {
 export function NewBookFlow() {
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
-  const [candidates, setCandidates] = useState<Candidate[] | null>(null);
+  const [candidates, setCandidates] = useState<CandidateWithCover[] | null>(null);
   const [error, setError] = useState("");
   const [searching, startSearch] = useTransition();
   const [manual, setManual] = useState(false);
@@ -93,7 +92,7 @@ export function NewBookFlow() {
               action={createBookAction}
               className="flex gap-4 rounded-2xl bg-white/50 p-4 transition hover:bg-white/75"
             >
-              <BookCover title={c.title} />
+              <BookCover title={c.title} coverUrl={c.cover?.url} />
               <div className="min-w-0 flex-1 space-y-1.5">
               <p className="font-semibold leading-snug">{c.title}</p>
               <p className="text-xs text-muted">
@@ -105,6 +104,8 @@ export function NewBookFlow() {
               <input type="hidden" name="publisher" value={c.publisher} />
               <input type="hidden" name="description" value={c.description} />
               <input type="hidden" name="isbn" value={c.isbn} />
+              <input type="hidden" name="cover_url" value={c.cover?.url ?? ""} />
+              <input type="hidden" name="cover_link" value={c.cover?.link ?? ""} />
               <div className="flex items-center gap-2 pt-1">
                 <StatusSelect />
                 <button type="submit" className="btn-primary px-4 py-2">

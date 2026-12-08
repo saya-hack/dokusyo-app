@@ -11,7 +11,7 @@ import {
   type Candidate,
 } from "@/lib/ai";
 import { assertAdmin, logout, verifyPasswordAndLogin } from "@/lib/auth";
-import { findCover, normalizeIsbn } from "@/lib/covers";
+import { findCover, isGoogleBooksUrl, normalizeIsbn, type Cover } from "@/lib/covers";
 import {
   consumeUsage,
   deleteBook,
@@ -85,13 +85,24 @@ export async function logoutAction(): Promise<void> {
 
 // ---- 本の追加 ----
 
+export type CandidateWithCover = Candidate & { cover: Cover | null };
+
 export async function findCandidatesAction(
   title: string,
   author: string,
-): Promise<ActionResult<Candidate[]>> {
+): Promise<ActionResult<CandidateWithCover[]>> {
   const t = title.trim().slice(0, 200);
   if (!t) return { ok: false, error: "タイトルを入れてください。" };
-  return runAi("candidates", () => findCandidates(t, author.trim().slice(0, 100)));
+  return runAi("candidates", async () => {
+    const candidates = await findCandidates(t, author.trim().slice(0, 100));
+    // 版違いを見分けやすいよう、候補ごとの表紙を同時に探して一緒に返す
+    return Promise.all(
+      candidates.map(async (c) => ({
+        ...c,
+        cover: await findCover({ isbn: c.isbn, title: c.title, author: c.author }),
+      })),
+    );
+  });
 }
 
 export async function createBookAction(formData: FormData): Promise<void> {
@@ -109,7 +120,13 @@ export async function createBookAction(formData: FormData): Promise<void> {
     isbn,
     status,
   });
-  await setCover(id, await findCover({ isbn, title, author }));
+  // 候補から選んだときは、候補の一覧で見せた表紙をそのまま使う。手入力のときはここで探す
+  const coverUrl = text(formData, "cover_url", 1000);
+  const coverLink = text(formData, "cover_link", 1000);
+  const cover = isGoogleBooksUrl(coverUrl)
+    ? { url: coverUrl, link: isGoogleBooksUrl(coverLink) ? coverLink : "" }
+    : await findCover({ isbn, title, author });
+  await setCover(id, cover);
   revalidatePath("/");
   redirect(`/admin/books/${id}/edit`);
 }
