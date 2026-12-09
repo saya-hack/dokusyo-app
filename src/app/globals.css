@@ -14,8 +14,8 @@
   --glass-border: rgba(255, 255, 255, 0.9);
   --glass-shadow: 0 18px 40px -14px rgba(31, 41, 80, 0.18);
   --glass-highlight: inset 0 1px 0 #fff, inset 0 -8px 20px -12px rgba(255, 255, 255, 0.9);
-  /* 縁のまわりの白い光。白に近い背景でも縁が見えるよう、外側に淡い色の線を添える */
-  --glass-glow: 0 0 0 1px rgba(110, 125, 190, 0.14), 0 0 14px rgba(255, 255, 255, 0.7);
+  /* 縁のまわりの白い光 */
+  --glass-glow: 0 0 14px rgba(255, 255, 255, 0.7);
   /* カードの縁に差す淡い虹色。光が屈折したように見せる */
   --glass-prism: linear-gradient(
     120deg,
