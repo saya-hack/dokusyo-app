@@ -30,7 +30,7 @@
 ## 実装の要点
 - Next.js 16（`cacheComponents` 有効）。DB・cookie を読む処理は `<Suspense>` の内側に置く。`Date.now()` などは `await connection()` の後で使う。
 - テーブル定義は `src/lib/db.ts` の `SCHEMA` にある。列の追加は `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` で行う。
-- ログインは失敗が続くと15分受け付けない（`login_attempts` テーブル）。本番の `ADMIN_PASSWORD` は16文字以上でないと動かない。
+- ログインは失敗が続くと15分受け付けない（`login_attempts` テーブル）。全体の上限は、以前ログインに成功したブラウザ（`dokusho_trusted` Cookie）には当てない。同じ接続元の上限はどのブラウザにも当てる。本番の `ADMIN_PASSWORD` は16文字以上でないと動かない。
 - AIを呼べるのは管理者だけ。Server Action は必ず `assertAdmin()` を通し、AI呼び出しは `runAi` で1日の上限を数える。閲覧者の操作でAIが動くことはない。
 - AI処理は2段階：Web検索で調査メモを作り（research）、メモだけを根拠にJSONへまとめる（structure）。出典は実際の検索結果に出たURLだけを残し、出典を確かめられないリコメンドは捨てる。
 - 公開画面に出るリコメンドの理由には、プロフィールの私的な内容を書かせない。
