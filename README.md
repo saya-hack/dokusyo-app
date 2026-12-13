@@ -54,3 +54,14 @@ npx tsc --noEmit
 npm run lint
 npm run build
 ```
+
+E2E テスト（Playwright）は次のように動かします。初回だけブラウザを入れます。
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+テスト用のサーバーはポート 3200 で起動し、使い捨てのデータベース（`./.data/e2e`）を使います。`.env.local` に `DATABASE_URL` があっても使わず、AI と Google Books も呼びません。
+
+PR と main への push のたびに、GitHub Actions で同じ確認（型チェック・lint・build・E2E）が動きます。

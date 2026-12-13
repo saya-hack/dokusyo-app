@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Claude Code のフック（Node.js でそのまま動かす CommonJS のスクリプト）
+    ".claude/**",
+    // E2E テストの結果
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 

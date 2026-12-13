@@ -9,7 +9,7 @@
 - 依頼の範囲を超える変更や、仕様・設計に関わる判断は、作業の前に確認する。
 - 仕様を変えたときは `docs/仕様書.md` も合わせて直す。
 - コミットは区切りのよいところで行う。push、リポジトリの公開範囲の変更、Vercel・Neon など外部サービスの操作は、その都度確認してから行う。
-- 作業の前に `git pull` で最新の状態を取り込む（複数のPCで作業しているため）。
+- 作業の前に `git pull` で最新の状態を取り込む（複数のPCで作業しているため）。作業用のブランチでは main の変更も取り込む。
 
 ## 秘密情報と公開
 - このリポジトリは公開する前提で扱う。個人名・メールアドレス・PCのユーザー名などをコードやコミットに書かない。
@@ -25,7 +25,14 @@
 
 ## 確認方法
 - 開発用サーバー：`npm run dev -- -p 3100`
-- 変更後は `npx tsc --noEmit`、`npm run lint`、`npm run build` を通し、画面でも動作を確かめる。
+- 変更後は `npx tsc --noEmit`、`npm run lint`、`npm run test:e2e`（build を含む）を通し、画面でも動作を確かめる。
+- E2E は Playwright（`e2e/`、`playwright.config.ts`）。ポート3200で `next start` し、`E2E_DATABASE_DIR` の使い捨て PGlite を使う（`DATABASE_URL` は無視）。AI・Google Books のキーは空にする。本番DBに触れる形でテストを動かさない。
+- 画面の操作を変えたら、E2E も合わせて直す。Cache Components で前のページが非表示のまま DOM に残るため、ロケーターは `getByRole` か `.filter({ visible: true })` を使う。
+
+## ブランチとCI
+- 作業はブランチで行い、PR を出して main にマージする（main は保護し、CI の合格を必須にする）。
+- CI は `.github/workflows/ci.yml`（型チェック・lint・build・E2E）。秘密情報は置かない。
+- デプロイは Vercel の Git 連携に任せる。main へのマージで本番に、PR ではプレビューに反映される。
 
 ## 実装の要点
 - Next.js 16（`cacheComponents` 有効）。DB・cookie を読む処理は `<Suspense>` の内側に置く。`Date.now()` などは `await connection()` の後で使う。

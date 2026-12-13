@@ -42,3 +42,9 @@ next-env.d.ts
 
 # 開発用のデータベース
 /.data
+
+# E2Eテストの結果
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

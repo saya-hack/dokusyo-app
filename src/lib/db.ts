@@ -1,5 +1,6 @@
 import "server-only";
 import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { neon } from "@neondatabase/serverless";
 import { connection } from "next/server";
 
@@ -66,14 +67,21 @@ const SCHEMA = [
 ];
 
 async function createRunner(): Promise<Runner> {
-  const url = process.env.DATABASE_URL;
+  // E2Eテストでは、手元の .env.local に本番の DATABASE_URL があっても使わず、
+  // 使い捨ての PGlite に書く。本番（Vercel）では、誤って設定されていたら起動させない
+  const e2eDir = process.env.E2E_DATABASE_DIR;
+  if (e2eDir && process.env.VERCEL) {
+    throw new Error("E2E_DATABASE_DIR は Vercel では使えません");
+  }
+  const url = e2eDir ? undefined : process.env.DATABASE_URL;
   if (url) {
     const sql = neon(url);
     return async (text, params = []) => (await sql.query(text, params)) as Row[];
   }
   const { PGlite } = await import("@electric-sql/pglite");
-  mkdirSync("./.data", { recursive: true });
-  const local = new PGlite("./.data/pglite");
+  const dir = e2eDir || "./.data/pglite";
+  mkdirSync(dirname(dir), { recursive: true });
+  const local = new PGlite(dir);
   return async (text, params = []) => (await local.query<Row>(text, params)).rows;
 }
 
