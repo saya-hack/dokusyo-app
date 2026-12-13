@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 読書記録
 
-## Getting Started
+本のタイトルから、その本で何を学べるかを Web 上の書評をもとに AI がまとめ、読んだあとの感想から自分への活かし方を提案するアプリです。自分の状況に合わせて、次に読む本も理由付きで提案します。
 
-First, run the development server:
+公開版：https://dokusyo-app.vercel.app
+
+## 主な機能
+
+- **本の登録**：タイトルから Google Books で本を探し、表紙付きの候補から選ぶ
+- **この本で学べること**：AI が Web 検索で書評を集め、出典付きでまとめる
+- **自分への応用**：読了後の感想をもとに、長く使える考え方や習慣を3項目提案する
+- **リコメンド**：登録した本と自分についての情報をもとに、次に読む本を理由付きで提案する
+- **定価の表示**：紙の本の定価を openBD から取得し、税込で表示する
+
+本の追加・編集と AI の機能は管理者だけが使えます。閲覧者は本の一覧・詳細・リコメンドを見られます。詳しい仕様は [docs/仕様書.md](docs/仕様書.md) にあります。
+
+## 技術構成
+
+- Next.js 16（App Router、TypeScript）、Tailwind CSS
+- Claude API（Web 検索で書評を集める）
+- Google Books API（本の候補と表紙）、openBD（定価）
+- Neon（PostgreSQL）／ ローカルでは PGlite
+- Vercel
+
+## 動かし方
+
+Node.js 20.9 以上が必要です。
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run dev -- -p 3100
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+http://localhost:3100 を開きます。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 環境変数
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`.env.local` に次の値を設定します（このファイルは git の対象外です）。
 
-## Learn More
+| 変数 | 内容 |
+|---|---|
+| `ADMIN_PASSWORD` | 管理者ログインのパスワード（本番では16文字以上） |
+| `SESSION_SECRET` | ログイン情報の署名用（32文字以上） |
+| `ANTHROPIC_API_KEY` | Claude API のキー |
+| `ANTHROPIC_MODEL` | 使うモデル（省略可） |
+| `AI_DAILY_LIMIT` | 1日に AI を呼べる回数の上限（省略時は20） |
+| `GOOGLE_BOOKS_API_KEY` | Google Books API のキー |
+| `DATABASE_URL` | Neon の接続先（省略すると `./.data/pglite` のローカル DB を使う） |
 
-To learn more about Next.js, take a look at the following resources:
+## 確認
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
