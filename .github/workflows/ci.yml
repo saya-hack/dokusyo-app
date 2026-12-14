@@ -33,8 +33,9 @@ jobs:
 
       - run: npm ci
 
+      # PageProps などの型は Next.js が作る。build の前なので、先に型だけ作る
       - name: 型チェック
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit
 
       - name: lint
         run: npm run lint
@@ -50,7 +51,7 @@ jobs:
 
       - name: 失敗したときの記録を残す
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-report
           path: |
