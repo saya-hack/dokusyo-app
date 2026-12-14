@@ -27,3 +27,16 @@ test("存在しない本は見つからない扱いになる", async ({ page }) 
   await page.goto("/books/999999");
   await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
 });
+
+test("検索エンジンに載せない印を付け、AIのクローラーは robots.txt で断る", async ({ page, request }) => {
+  const res = await page.goto("/");
+  expect(res?.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
+
+  const robots = await request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  const body = await robots.text();
+  expect(body).toMatch(/User-Agent: GPTBot\n(User-Agent: .+\n)*Disallow: \//);
+  expect(body).toContain("User-Agent: ClaudeBot");
+  expect(body).toMatch(/User-Agent: \*\nAllow: \//);
+});
