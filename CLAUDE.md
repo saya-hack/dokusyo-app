@@ -32,6 +32,8 @@
 ## ブランチとCI
 - 作業はブランチで行い、PR を出して main にマージする（main は保護し、CI の合格を必須にする）。
 - CI は `.github/workflows/ci.yml`（型チェック・lint・build・E2E）。秘密情報は置かない。
+- CI の actions はコミットのハッシュで固定する（`@<ハッシュ> # v5.1.0` の形）。上げるときはハッシュとコメントの版を合わせて直す。
+- `.npmrc` で `ignore-scripts`・`min-release-age=7`・`allow-git=none` にしている。インストール時のスクリプトが要る依存や、出たばかりの修正版を急いで入れたいときは、外す前に確認する（後者は `min-release-age-exclude` で個別に外せる）。
 - デプロイは Vercel の Git 連携に任せる。main へのマージで本番に反映される。
 - プレビューのデプロイは `vercel.json` の `git.deploymentEnabled` で止めている（本番DBを使わせないため）。Vercel の環境変数は Production だけに付ける。
 
