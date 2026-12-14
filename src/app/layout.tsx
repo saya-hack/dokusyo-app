@@ -9,6 +9,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "読書記録",
   description: "本から学べることと、その応用をまとめる読書記録",
+  // 個人のポートフォリオ用なので、検索エンジンに載せない（robots.ts と next.config.ts も参照）
+  robots: { index: false, follow: false },
 };
 
 const navLink =
