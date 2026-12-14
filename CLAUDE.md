@@ -32,7 +32,8 @@
 ## ブランチとCI
 - 作業はブランチで行い、PR を出して main にマージする（main は保護し、CI の合格を必須にする）。
 - CI は `.github/workflows/ci.yml`（型チェック・lint・build・E2E）。秘密情報は置かない。
-- デプロイは Vercel の Git 連携に任せる。main へのマージで本番に、PR ではプレビューに反映される。
+- デプロイは Vercel の Git 連携に任せる。main へのマージで本番に反映される。
+- プレビューのデプロイは `vercel.json` の `git.deploymentEnabled` で止めている（本番DBを使わせないため）。Vercel の環境変数は Production だけに付ける。
 
 ## 実装の要点
 - Next.js 16（`cacheComponents` 有効）。DB・cookie を読む処理は `<Suspense>` の内側に置く。`Date.now()` などは `await connection()` の後で使う。
