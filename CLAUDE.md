@@ -47,8 +47,9 @@
 - 紙の本の定価は openBD から取る（`src/lib/openbd.ts`、キー不要）。`books.price` に税抜で保存し、表示は税込。登録時と、保存時に ISBN が変わったとき・定価が空のときに取り直す。
 - 実行場所は `vercel.json` でシンガポール（`sin1`）に固定している。Neon と同じ場所にするため。
 
-## 現在の状況（2026-12-13）
+## 現在の状況（2026-12-14）
 - 画面と処理は一通り完成。Haiku で4つのAI機能を確認済み。
-- Neon（シンガポール）と Vercel（https://dokusyo-app.vercel.app）で公開済み。ローカルと本番は同じデータベースを使う。
+- Neon（シンガポール）と Vercel（https://dokusyo-app.vercel.app）で公開済み。ローカルと本番は同じデータベースを使う（E2E は使い捨てのDBで動かす）。
 - GitHub リポジトリは 2026-12-13 に公開した（公開前に、履歴の秘密情報・個人情報と安全上のルールを確認済み）。
+- 2026-12-14 に E2E（Playwright）と CI（GitHub Actions）を入れた。main は ruleset「main を守る」で保護（PR 必須・CI 合格必須・例外なし）。Vercel のプレビューは止め、環境変数は Production だけにした。
 - 残り：本番モデルの決定。
