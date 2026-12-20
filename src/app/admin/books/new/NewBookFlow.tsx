@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { createBookAction, findCandidatesAction, searchBooksAction } from "@/app/actions";
+import { unstable_rethrow } from "next/navigation";
+import { useActionState, useState, useTransition } from "react";
+import { createBookAction, findCandidatesAction, searchBooksAction, type ActionResult } from "@/app/actions";
+import { submitKeepingInput, useInputState } from "@/components/form";
 import type { BookCandidate } from "@/lib/google-books";
 import { BookCover, Panel } from "@/components/ui";
 
@@ -31,9 +33,24 @@ function StatusSelect() {
   );
 }
 
+const CALL_FAILED = "処理に失敗しました。通信とログインの状態を確かめて、もう一度試してください。";
+// 途中で失敗したときは、本だけ先に登録されていることがある
+const CREATE_FAILED =
+  "登録の途中で失敗しました。ログインが切れていないか、本の一覧に登録されていないかを確かめてから、もう一度試してください。";
+
+// 失敗しても画面ごとエラー表示に替わらないよう、ここで受けてメッセージにする
+async function createBook(prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  try {
+    return await createBookAction(prev, formData);
+  } catch (error) {
+    unstable_rethrow(error); // 登録後の画面の移動は、そのまま通す
+    return { ok: false, error: CREATE_FAILED };
+  }
+}
+
 export function NewBookFlow() {
-  const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("");
+  const [title, setTitle, titleRef] = useInputState("");
+  const [author, setAuthor, authorRef] = useInputState("");
   const [candidates, setCandidates] = useState<BookCandidate[] | null>(null);
   // 候補をどちらで探したか。Google Books で見つからなければ AI で詳しく探せる
   const [source, setSource] = useState<"books" | "ai" | null>(null);
@@ -41,13 +58,18 @@ export function NewBookFlow() {
   const [searching, startSearch] = useTransition();
   const [searchingAi, startAiSearch] = useTransition();
   const [manual, setManual] = useState(false);
+  const [createState, createAction, creating] = useActionState(createBook, null);
+  const submitCreate = submitKeepingInput(createAction);
 
   function search() {
     setError("");
     setCandidates(null);
     setSource(null);
     startSearch(async () => {
-      const result = await searchBooksAction(title, author);
+      const result = await searchBooksAction(title, author).catch(() => ({
+        ok: false as const,
+        error: CALL_FAILED,
+      }));
       setSource("books");
       if (result.ok) setCandidates(result.data);
       else {
@@ -60,7 +82,10 @@ export function NewBookFlow() {
   function searchWithAi() {
     setError("");
     startAiSearch(async () => {
-      const result = await findCandidatesAction(title, author);
+      const result = await findCandidatesAction(title, author).catch(() => ({
+        ok: false as const,
+        error: CALL_FAILED,
+      }));
       if (result.ok) {
         setCandidates(result.data);
         setSource("ai");
@@ -73,12 +98,14 @@ export function NewBookFlow() {
       <Panel icon={<StepBadge n={1} />} title="タイトルから本を探す">
         <div className="grid gap-3 sm:grid-cols-[2fr_1fr_auto]">
           <input
+            ref={titleRef}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="タイトル"
             className="field"
           />
           <input
+            ref={authorRef}
             value={author}
             onChange={(e) => setAuthor(e.target.value)}
             placeholder="著者（任意）"
@@ -105,7 +132,8 @@ export function NewBookFlow() {
           {candidates.map((c, i) => (
             <form
               key={i}
-              action={createBookAction}
+              action={createAction}
+              onSubmit={submitCreate}
               className="flex items-start gap-4 rounded-xl bg-white/50 p-4 transition hover:bg-white/75"
             >
               <BookCover title={c.title} coverUrl={c.cover?.url} />
@@ -124,7 +152,7 @@ export function NewBookFlow() {
               <input type="hidden" name="cover_link" value={c.cover?.link ?? ""} />
               <div className="flex items-center gap-2 pt-1">
                 <StatusSelect />
-                <button type="submit" className="btn-primary px-4 py-2">
+                <button type="submit" disabled={creating} className="btn-primary px-4 py-2">
                   この本を登録
                 </button>
               </div>
@@ -154,25 +182,36 @@ export function NewBookFlow() {
         <button
           type="button"
           onClick={() => setManual((v) => !v)}
+          aria-expanded={manual}
           className="text-sm text-muted underline decoration-slate-300 underline-offset-4 hover:text-foreground"
         >
           候補にない場合は手入力で登録する
         </button>
-        {manual && (
-          <form action={createBookAction} className="mt-4 grid gap-3 sm:grid-cols-2">
-            <input name="title" required placeholder="タイトル" className="field" />
-            <input name="author" placeholder="著者" className="field" />
-            <input name="publisher" placeholder="出版社" className="field" />
-            <input name="isbn" placeholder="ISBN（任意）" className="field" />
-            <div className="flex items-center gap-2">
-              <StatusSelect />
-              <button type="submit" className="btn-secondary">
-                登録
-              </button>
-            </div>
-          </form>
-        )}
+        {/* 閉じても入力が消えないよう、外さずに隠す */}
+        <form
+          action={createAction}
+          onSubmit={submitCreate}
+          hidden={!manual}
+          className="mt-4 grid gap-3 sm:grid-cols-2"
+        >
+          <input name="title" required placeholder="タイトル" className="field" />
+          <input name="author" placeholder="著者" className="field" />
+          <input name="publisher" placeholder="出版社" className="field" />
+          <input name="isbn" placeholder="ISBN（任意）" className="field" />
+          <div className="flex items-center gap-2">
+            <StatusSelect />
+            <button type="submit" disabled={creating} className="btn-secondary">
+              {creating ? "登録中…" : "登録"}
+            </button>
+          </div>
+        </form>
       </section>
+
+      {createState && !createState.ok && (
+        <p role="alert" className="glass rounded-2xl px-4 py-3 text-sm text-rose-600">
+          {createState.error}
+        </p>
+      )}
 
       <p className="px-2 text-xs text-muted">
         登録すると編集画面に移ります。そこで「この本で学べること」をAIにまとめさせられます。

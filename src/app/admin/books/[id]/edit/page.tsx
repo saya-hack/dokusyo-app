@@ -34,7 +34,8 @@ async function EditBook({ params }: { params: Promise<{ id: string }> }) {
           </Link>
         </div>
       </PageHeader>
-      <BookEditor book={book} />
+      {/* 保存された内容が変わったら、古い内容の入力欄を使い回さずに作り直す */}
+      <BookEditor key={book.updated_at} book={book} />
     </div>
   );
 }
