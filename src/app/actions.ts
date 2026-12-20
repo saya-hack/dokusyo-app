@@ -131,11 +131,12 @@ export async function findCandidatesAction(
   });
 }
 
-export async function createBookAction(formData: FormData): Promise<void> {
+export async function createBookAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   await assertAdmin();
   const title = text(formData, "title", 200);
   const status = formData.get("status");
-  if (!title || !isStatus(status)) throw new Error("入力が正しくありません");
+  if (!title) return { ok: false, error: "タイトルは必須です。" };
+  if (!isStatus(status)) return { ok: false, error: "状態が正しくありません。" };
   const author = text(formData, "author", 200);
   const isbn = normalizeIsbn(text(formData, "isbn", 20));
   const id = await insertBook({
@@ -236,6 +237,8 @@ export async function saveBookAction(
   else if (isbn !== before?.isbn || before?.price == null) await setPrice(bookId, await findListPrice(isbn));
   revalidatePath("/");
   revalidatePath(`/books/${bookId}`);
+  // 編集画面も更新する。古い内容がブラウザに残っていると、次に開いたときに保存前の内容が出てしまう
+  revalidatePath(`/admin/books/${bookId}/edit`);
   // 保存したら、公開画面での見え方を確かめられるよう詳細ページへ移る
   redirect(`/books/${bookId}`);
 }

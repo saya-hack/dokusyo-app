@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import {
   applicationAction,
@@ -7,8 +8,10 @@ import {
   refreshCoverAction,
   saveBookAction,
   summarizeAction,
+  type ActionResult,
 } from "@/app/actions";
 import type { Book, Source } from "@/lib/books";
+import { submitKeepingInput, useReady } from "@/components/form";
 import { BookCover, Panel } from "@/components/ui";
 
 const STATUS_OPTIONS = [
@@ -17,7 +20,12 @@ const STATUS_OPTIONS = [
   { value: "done", label: "読了" },
 ];
 
+const SAVE_FAILED =
+  "保存できませんでした。入力した内容は残っています。ログインが切れていたら、別のタブでログインして保存し直してください。";
+const CALL_FAILED = "処理に失敗しました。通信とログインの状態を確かめて、もう一度試してください。";
+
 export function BookEditor({ book }: { book: Book }) {
+  const ready = useReady();
   const [learnings, setLearnings] = useState(book.learnings);
   const [sources, setSources] = useState<Source[]>(book.sources);
   const [impression, setImpression] = useState(book.impression);
@@ -30,7 +38,14 @@ export function BookEditor({ book }: { book: Book }) {
   const [coverMessage, setCoverMessage] = useState("");
   const [coverLoading, startCover] = useTransition();
   const [saveState, saveAction, saving] = useActionState(
-    saveBookAction.bind(null, book.id),
+    async (prev: ActionResult | null, formData: FormData): Promise<ActionResult> => {
+      try {
+        return await saveBookAction(book.id, prev, formData);
+      } catch (error) {
+        unstable_rethrow(error); // 保存後の画面の移動は、そのまま通す
+        return { ok: false, error: SAVE_FAILED };
+      }
+    },
     null,
   );
 
@@ -40,7 +55,7 @@ export function BookEditor({ book }: { book: Book }) {
     }
     setAiError("");
     startSummarize(async () => {
-      const result = await summarizeAction(book.id);
+      const result = await summarizeAction(book.id).catch(() => ({ ok: false as const, error: CALL_FAILED }));
       if (result.ok) {
         setLearnings(result.data.learnings);
         setSources(result.data.sources);
@@ -54,7 +69,10 @@ export function BookEditor({ book }: { book: Book }) {
     }
     setAiError("");
     startApply(async () => {
-      const result = await applicationAction(book.id, learnings, impression);
+      const result = await applicationAction(book.id, learnings, impression).catch(() => ({
+        ok: false as const,
+        error: CALL_FAILED,
+      }));
       if (result.ok) setApplication(result.data);
       else setAiError(result.error);
     });
@@ -70,7 +88,7 @@ export function BookEditor({ book }: { book: Book }) {
         isbn: value("isbn"),
         title: value("title"),
         author: value("author"),
-      });
+      }).catch(() => ({ ok: false as const, error: CALL_FAILED }));
       if (result.ok) {
         setCoverUrl(result.data);
         setCoverMessage("表紙を更新しました");
@@ -88,7 +106,8 @@ export function BookEditor({ book }: { book: Book }) {
   const busy = summarizing || applying;
 
   return (
-    <form action={saveAction} className="space-y-6">
+    // 保存中に書き足した文章は保存されずに消えるので、終わるまで操作できないようにする
+    <form action={saveAction} onSubmit={submitKeepingInput(saveAction)} inert={saving} className="space-y-6">
       <Panel title="基本情報">
         <div className="flex flex-col gap-6 sm:flex-row">
         <div className="flex shrink-0 flex-col items-center gap-2">
@@ -146,16 +165,17 @@ export function BookEditor({ book }: { book: Book }) {
             {summarizing ? "まとめています…" : "✦ AIで書評からまとめる"}
           </button>
           {summarizing && (
-            <span className="text-xs text-muted">Web検索で書評を集めています。1分ほどかかることがあります。</span>
+            <span className="text-xs text-muted">Web検索で書評を集めています。1分ほどかかることがあります。終わるまで、この欄は編集できません。</span>
           )}
         </div>
         <textarea
           name="learnings"
+          readOnly={!ready || summarizing}
           value={learnings}
           onChange={(e) => setLearnings(e.target.value)}
           rows={10}
           placeholder="「- 」で始めた行は箇条書きで表示されます"
-          className="field leading-7"
+          className={`field leading-7 ${summarizing ? "opacity-60" : ""}`}
         />
         <input type="hidden" name="sources" value={JSON.stringify(sources)} />
         {sources.length > 0 && (
@@ -190,6 +210,7 @@ export function BookEditor({ book }: { book: Book }) {
       <Panel title="感想">
         <textarea
           name="impression"
+          readOnly={!ready}
           value={impression}
           onChange={(e) => setImpression(e.target.value)}
           rows={6}
@@ -208,14 +229,17 @@ export function BookEditor({ book }: { book: Book }) {
           >
             {applying ? "考えています…" : "✦ AIで応用を考える"}
           </button>
-          <span className="text-xs text-muted">感想と「自分について」の内容をもとにします</span>
+          <span className="text-xs text-muted">
+            {applying ? "終わるまで、この欄は編集できません" : "感想と「自分について」の内容をもとにします"}
+          </span>
         </div>
         <textarea
           name="application"
+          readOnly={!ready || applying}
           value={application}
           onChange={(e) => setApplication(e.target.value)}
           rows={6}
-          className="field leading-7"
+          className={`field leading-7 ${applying ? "opacity-60" : ""}`}
         />
       </Panel>
 
@@ -227,7 +251,11 @@ export function BookEditor({ book }: { book: Book }) {
         <button type="submit" disabled={saving || busy} className="btn-primary">
           {saving ? "保存中…" : "保存"}
         </button>
-        {saveState && !saveState.ok && <span className="text-sm text-rose-600">{saveState.error}</span>}
+        {saveState && !saveState.ok && (
+          <span role="alert" className="min-w-0 flex-1 text-sm text-rose-600">
+            {saveState.error}
+          </span>
+        )}
         <button type="button" onClick={remove} disabled={deleting} className="btn-danger ml-auto">
           削除
         </button>
