@@ -45,7 +45,7 @@ http://localhost:3100 を開きます。
 | `ANTHROPIC_MODEL` | 使うモデル（省略可） |
 | `AI_DAILY_LIMIT` | 1日に AI を呼べる回数の上限（省略時は20） |
 | `GOOGLE_BOOKS_API_KEY` | Google Books API のキー |
-| `DATABASE_URL` | Neon の接続先（省略すると `./.data/pglite` のローカル DB を使う） |
+| `DATABASE_URL` | Neon の接続先（手元では省略する。省略すると `./.data/pglite` のローカル DB を使う） |
 
 ## 確認
 
@@ -65,3 +65,21 @@ npm run test:e2e
 テスト用のサーバーはポート 3200 で起動し、使い捨てのデータベース（`./.data/e2e`）を使います。`.env.local` に `DATABASE_URL` があっても使わず、AI と Google Books も呼びません。
 
 PR と main への push のたびに、GitHub Actions で同じ確認（型チェック・lint・build・E2E）が動きます。
+
+## 公開と戻し方
+
+main にマージすると、Vercel が本番用のビルドを作って公開します。Vercel の Deployment Checks で、GitHub Actions の「型チェック・lint・build・E2E」の合格を公開の条件に設定しています。
+
+公開した版に問題があったときは、Vercel の [Instant Rollback](https://vercel.com/docs/instant-rollback) で前の版に戻します。
+
+1. Vercel のプロジェクト画面で、Production Deployment の「Instant Rollback」を押す。
+2. 戻す先の版を確かめて「Continue」、内容を確かめて「Confirm Rollback」を押す。
+3. ブランチで不具合を直し、PR を出して main にマージする。
+4. プロジェクト画面の「Manage」から直した版を選び、「Confirm」で公開する。
+
+気をつけること：
+
+- 戻した後は、main にマージしても本番が自動で切り替わりません。手順4を行うと、自動の公開も元に戻ります。
+- 無料プランで戻せるのは、1つ前の版だけです。
+- データベースの中身と表の変更は戻りません。
+- 環境変数は、戻した版が作られたときの値が使われます。設定画面で変えた値は反映されません。

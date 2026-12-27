@@ -20,7 +20,7 @@
   - `ANTHROPIC_API_KEY`、`ANTHROPIC_MODEL`（試験中は Haiku）
   - `AI_DAILY_LIMIT`：1日のAI呼び出しの上限（既定20）
   - `GOOGLE_BOOKS_API_KEY`：本の候補探しと表紙画像の取得用
-  - `DATABASE_URL`：Neon の接続先。無ければ `./.data/pglite` のローカルDBを使う
+  - `DATABASE_URL`：Neon の接続先。無ければ `./.data/pglite` のローカルDBを使う。手元では設定しない（本番のDBにつながり、手元で画面を開いただけで `SCHEMA` の変更が本番に入るため）
 - 本番（Vercel）用の値は別に作ってある。手元の値を本番に流用しない。
 
 ## 確認方法
@@ -34,7 +34,9 @@
 - CI は `.github/workflows/ci.yml`（型チェック・lint・build・E2E）。秘密情報は置かない。
 - CI の actions はコミットのハッシュで固定する（`@<ハッシュ> # v5.1.0` の形）。上げるときはハッシュとコメントの版を合わせて直す。
 - `.npmrc` で `ignore-scripts`・`min-release-age=7`・`allow-git=none` にしている。インストール時のスクリプトが要る依存や、出たばかりの修正版を急いで入れたいときは、外す前に確認する（後者は `min-release-age-exclude` で個別に外せる）。
-- デプロイは Vercel の Git 連携に任せる。main へのマージで本番に反映される。
+- デプロイは Vercel の Git 連携に任せる。main へのマージで本番用のビルドが作られる。
+- Vercel の Deployment Checks で、CI のジョブ「型チェック・lint・build・E2E」の合格を本番公開の条件に設定している。ジョブ名を変えたら、Vercel でも選び直す（忘れると公開が止まる）。
+- 本番を前の版に戻す手順は README の「公開と戻し方」にある。戻しても DB は戻らない。
 - プレビューのデプロイは `vercel.json` の `git.deploymentEnabled` で止めている（本番DBを使わせないため）。Vercel の環境変数は Production だけに付ける。
 
 ## 実装の要点
@@ -49,9 +51,10 @@
 - 紙の本の定価は openBD から取る（`src/lib/openbd.ts`、キー不要）。`books.price` に税抜で保存し、表示は税込。登録時と、保存時に ISBN が変わったとき・定価が空のときに取り直す。
 - 実行場所は `vercel.json` でシンガポール（`sin1`）に固定している。Neon と同じ場所にするため。
 
-## 現在の状況（2026-12-14）
+## 現在の状況（2026-12-28）
 - 画面と処理は一通り完成。Haiku で4つのAI機能を確認済み。
-- Neon（シンガポール）と Vercel（https://dokusyo-app.vercel.app）で公開済み。ローカルと本番は同じデータベースを使う（E2E は使い捨てのDBで動かす）。
+- Neon（シンガポール）と Vercel（https://dokusyo-app.vercel.app）で公開済み。本番は Neon、手元はローカルDB（`./.data/pglite`）、E2E は使い捨てのDBを使う（2026-12-28 に手元と本番を分けた。複数のPCで作業するときは、どのPCでも `DATABASE_URL` を外しておく）。
 - GitHub リポジトリは 2026-12-13 に公開した（公開前に、履歴の秘密情報・個人情報と安全上のルールを確認済み）。
 - 2026-12-14 に E2E（Playwright）と CI（GitHub Actions）を入れた。main は ruleset「main を守る」で保護（PR 必須・CI 合格必須・例外なし）。Vercel のプレビューは止め、環境変数は Production だけにした。
-- 残り：本番モデルの決定。
+- 2026-12-28 に Vercel の Deployment Checks を設定した。`dokusyo-app.vercel.app` でも CI の合格まで公開が止まるかは未確認。次に main へマージしたときに、ビルドの完了後も CI の間は前の版のままかを確かめる。
+- 残り：本番モデルの決定、Deployment Checks の動作確認。
