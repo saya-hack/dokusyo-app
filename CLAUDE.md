@@ -34,7 +34,7 @@
 - CI は `.github/workflows/ci.yml`（型チェック・lint・build・E2E）。秘密情報は置かない。
 - CI の actions はコミットのハッシュで固定する（`@<ハッシュ> # v5.1.0` の形）。上げるときはハッシュとコメントの版を合わせて直す。
 - `.npmrc` で `ignore-scripts`・`min-release-age=7`・`allow-git=none` にしている。インストール時のスクリプトが要る依存や、出たばかりの修正版を急いで入れたいときは、外す前に確認する（後者は `min-release-age-exclude` で個別に外せる）。
-- デプロイは Vercel の Git 連携に任せる。main へのマージで本番用のビルドが作られる。
+- デプロイは Vercel の Git 連携に任せる。main へのマージで本番用のビルドが作られ、main の CI に合格すると本番に反映される。
 - Vercel の Deployment Checks で、CI のジョブ「型チェック・lint・build・E2E」の合格を本番公開の条件に設定している。ジョブ名を変えたら、Vercel でも選び直す（忘れると公開が止まる）。
 - 本番を前の版に戻す手順は README の「公開と戻し方」にある。戻しても DB は戻らない。
 - プレビューのデプロイは `vercel.json` の `git.deploymentEnabled` で止めている（本番DBを使わせないため）。Vercel の環境変数は Production だけに付ける。
@@ -56,5 +56,5 @@
 - Neon（シンガポール）と Vercel（https://dokusyo-app.vercel.app）で公開済み。本番は Neon、手元はローカルDB（`./.data/pglite`）、E2E は使い捨てのDBを使う（2026-12-28 に手元と本番を分けた。複数のPCで作業するときは、どのPCでも `DATABASE_URL` を外しておく）。
 - GitHub リポジトリは 2026-12-13 に公開した（公開前に、履歴の秘密情報・個人情報と安全上のルールを確認済み）。
 - 2026-12-14 に E2E（Playwright）と CI（GitHub Actions）を入れた。main は ruleset「main を守る」で保護（PR 必須・CI 合格必須・例外なし）。Vercel のプレビューは止め、環境変数は Production だけにした。
-- 2026-12-28 に Vercel の Deployment Checks を設定した。`dokusyo-app.vercel.app` でも CI の合格まで公開が止まるかは未確認。次に main へマージしたときに、ビルドの完了後も CI の間は前の版のままかを確かめる。
-- 残り：本番モデルの決定、Deployment Checks の動作確認。
+- 2026-12-28 に Vercel の Deployment Checks を設定した。PR #6 のマージ時に、ビルドの完了後も CI の合格までは本番が前の版のままで、合格後に切り替わることを確かめた（CI が落ちたときの動きは試していない）。
+- 残り：本番モデルの決定。
